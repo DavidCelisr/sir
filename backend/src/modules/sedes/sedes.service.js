@@ -1,6 +1,7 @@
 import { prisma } from '../../lib/prisma.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 import { LIMITE_SEDES } from './sedes.validacion.js';
+import { ESTADOS_TERMINALES } from '../../lib/casos.js';
 
 const MSG_NO_ENCONTRADA = 'Sede no encontrada';
 const MSG_NOMBRE_REPETIDO = 'Ya existe una sede activa con ese nombre';
@@ -24,12 +25,12 @@ const activasDe = (cliente, empresaId) =>
 const nombreRepetido = (activas, nombre, excluirId) =>
   activas.some((s) => s.id !== excluirId && s.nombre.toLowerCase() === nombre.toLowerCase());
 
-// PROVISIONAL: el módulo de Casos todavía no existe, así que no hay casos que contar.
-// Cuando exista, debe contar los casos abiertos (ni Cerrado ni Cancelado) de la sede. Recibe el cliente
-// de la transacción (tx) para que la comprobación y la inactivación ocurran juntas.
-// eslint-disable-next-line no-unused-vars
+// Casos ABIERTOS de la sede: cualquiera que no esté Cerrado ni Cancelado. Recibe el cliente de la
+// transacción (tx) para que la comprobación y la inactivación ocurran juntas.
 async function contarCasosAbiertos(tx, sedeId, empresaId) {
-  return 0;
+  return tx.caso.count({
+    where: { empresaId, sedeId, estado: { notIn: ESTADOS_TERMINALES } },
+  });
 }
 
 // ---------- Consulta ----------

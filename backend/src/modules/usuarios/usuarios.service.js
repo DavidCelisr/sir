@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../../lib/prisma.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 import { nombreCompleto } from '../../lib/nombres.js';
+import { ESTADOS_TERMINALES } from '../../lib/casos.js';
 
 // roles puede crear cada rol. El Administrador solo nace en el registro autogestionado.
 const ROLES_CREABLES = {
@@ -135,13 +136,13 @@ async function buscarGestionable(empresaId, id) {
   return usuario;
 }
 
-// PROVISIONAL: el módulo de Casos todavía no existe, así que no hay casos que contar.
-// Cuando exista, debe contar los casos del usuario cuyo estado NO sea Cerrado ni Cancelado
-// (un caso "abierto" es cualquier otro). Recibe el cliente de la transacción (tx) para que
-// la comprobación y la inactivación ocurran juntas y nadie pueda asignarle un caso en medio.
-// eslint-disable-next-line no-unused-vars
+// Casos ABIERTOS asignados al usuario: cualquiera que no esté Cerrado ni Cancelado. Recibe el cliente de
+// la transacción (tx) para que la comprobación y la inactivación ocurran juntas y nadie pueda asignarle un caso
+// en medio.
 async function contarCasosAbiertos(tx, usuarioId, empresaId) {
-  return 0;
+  return tx.caso.count({
+    where: { empresaId, propietarioId: usuarioId, estado: { notIn: ESTADOS_TERMINALES } },
+  });
 }
 
 // "Eliminar" = inactivación lógica: la fila y su historial se conservan, con activo = false.
