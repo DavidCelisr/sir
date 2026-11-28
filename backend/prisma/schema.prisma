@@ -73,6 +73,8 @@ model Empresa {
   cotizaciones        Cotizacion[]
   contadorCotizacion  ContadorCotizacion?
   sedes               Sede[]
+  casos               Caso[]
+  contadorCaso        ContadorCaso?
 
   @@unique([tipoIdentificacion, numeroIdentificacion])
 }
@@ -124,6 +126,8 @@ model Usuario {
   codigosRecuperacion CodigoRecuperacion[]
   movimientosPieza    MovimientoPieza[]
   cotizaciones        Cotizacion[]
+  casosPropios        Caso[]               @relation("PropietarioCaso")
+  casosCreados        Caso[]               @relation("CreadorCaso")
 
   @@index([empresaId])
 }
@@ -211,6 +215,7 @@ model Cliente {
   actualizadoEn   DateTime      @updatedAt
 
   cotizaciones Cotizacion[]
+  casos        Caso[]
 
   // Un cliente es único por empresa; el mismo documento puede existir en empresas distintas
   @@unique([empresaId, tipoDocumento, numeroDocumento])
@@ -236,7 +241,7 @@ model Cotizacion {
   id        Int     @id @default(autoincrement())
   empresaId Int
   empresa   Empresa @relation(fields: [empresaId], references: [id])
-  numero    Int // secuencial por empresa (RN-31); se muestra como COT-000123
+  numero    Int // secuencial por empresa; se muestra como COT-000123
 
   clienteId              Int
   cliente                Cliente       @relation(fields: [clienteId], references: [id])
@@ -270,6 +275,7 @@ model Cotizacion {
   creadaEn        DateTime @default(now())
 
   lineas CotizacionLinea[]
+  casos  Caso[]
 
   @@unique([empresaId, numero])
   @@index([empresaId, creadaEn])
@@ -312,6 +318,78 @@ model Sede {
   creadaEn     DateTime @default(now())
 
   cotizaciones Cotizacion[]
+  casos        Caso[]
 
   @@index([empresaId])
+}
+
+enum EstadoCaso {
+  NUEVO
+  REVISION
+  PENDIENTE
+  EN_REPARACION
+  ESCALADO
+  CERRADO // "Cerrado / Atendido"
+  CANCELADO
+}
+
+enum OrigenCaso {
+  COTIZACION
+  PLATAFORMA // creado sin cotización
+}
+
+// Contador de la numeración de casos: una fila por empresa, así cada empresa lleva su propia secuencia
+model ContadorCaso {
+  empresaId Int     @id
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+  ultimo    Int     @default(0)
+}
+
+// Caso de reparación. Es un registro vivo (se edita, cambia de estado y de propietario), a diferencia
+// de la cotización. Conserva una FOTOGRAFÍA de la sede. Los datos del cliente son los ACTUALES: las
+// correcciones se hacen desde el detalle del caso y no alteran las cotizaciones.
+model Caso {
+  id        Int        @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa    @relation(fields: [empresaId], references: [id])
+  numero    Int // secuencial por empresa, de 1 a 99.999.999; se muestra con 8 dígitos (00000123)
+  estado    EstadoCaso @default(NUEVO)
+  origen    OrigenCaso
+
+  cotizacionId Int?
+  cotizacion   Cotizacion? @relation(fields: [cotizacionId], references: [id], onDelete: Restrict)
+
+  clienteId Int
+  cliente   Cliente @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+
+  sedeId           Int
+  sede             Sede    @relation(fields: [sedeId], references: [id], onDelete: Restrict)
+  sedeNombre       String // fotografía de la sede (D-39)
+  sedeDireccion    String?
+  sedeDepartamento String
+  sedeCiudad       String
+
+  diagnostico String?
+  serial      String? // Serial del equipo (S/N). Solo un caso desde cotización puede estar sin él (CHECK)
+
+  propietarioId Int? // vacío = propietario base «Sistema»
+  propietario   Usuario? @relation("PropietarioCaso", fields: [propietarioId], references: [id], onDelete: Restrict)
+
+  creadoPorId     Int
+  creadoPor       Usuario @relation("CreadorCaso", fields: [creadoPorId], references: [id], onDelete: Restrict)
+  creadoPorNombre String // nombre TAL COMO ERA al crearlo
+
+  // Token de la consulta pública: UUID v4 que solo viaja en el correo al cliente.
+  // NUNCA se devuelve en la API interna.
+  tokenPublico String @unique @default(uuid()) @db.Uuid
+
+  creadoEn      DateTime @default(now()) // fecha de llegada
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, estado])
+  @@index([empresaId, creadoEn])
+  @@index([empresaId, propietarioId])
+  @@index([sedeId])
+  @@index([clienteId])
 }
