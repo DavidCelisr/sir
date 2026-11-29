@@ -54,3 +54,7 @@ export async function crear(req, res) {
     responderError(res, error);
   }
 }
+// GET /api/portal/casos/filtros : opciones de los filtros de la bandeja (los tres roles)
+export async function filtros(req, res) {
+  res.json(await service.listarFiltros(actor(req)));
+}

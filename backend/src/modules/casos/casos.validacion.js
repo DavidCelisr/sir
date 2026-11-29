@@ -28,8 +28,15 @@ export function validarIdCaso(valor) {
   return /^\d+$/.test(valor) && id > 0 && id <= 2147483647 ? id : null;
 }
 
-// Bandeja: vista «todos» o «mis» (mis casos abiertos), filtros por estado y sede, búsqueda
-// por número, nombre o documento del cliente, y página.
+// Fecha AAAA-MM-DD válida de calendario (rechaza 2026-02-31). Devuelve el mismo texto, o null.
+function fechaIso(valor) {
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return null;
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor ? valor : null;
+}
+
+// Bandeja: vista «todos» o «mis» (mis casos abiertos), filtros por estado, sede, propietario
+// y rango de fecha de llegada, búsqueda por número, nombre o documento del cliente, y página.
 export function validarConsulta(query = {}) {
   const errores = [];
 
@@ -61,7 +68,32 @@ export function validarConsulta(query = {}) {
     else errores.push('sedeId no es válido');
   }
 
-  return { errores, datos: { busqueda, pagina, vista, estado, sedeId } };
+  // Propietario: el id de un usuario, o «sistema» (casos sin técnico asignado)
+  let propietario = null;
+  if (query.propietarioId !== undefined && query.propietarioId !== '') {
+    if (query.propietarioId === 'sistema') {
+      propietario = 'sistema';
+    } else {
+      const n = typeof query.propietarioId === 'string' && /^\d+$/.test(query.propietarioId) ? Number(query.propietarioId) : NaN;
+      if (idValido(n)) propietario = n;
+      else errores.push("propietarioId debe ser el id de un usuario o 'sistema'");
+    }
+  }
+
+  // Rango de fecha de llegada (inclusive), en hora de Colombia
+  let desde = null;
+  if (query.desde !== undefined && query.desde !== '') {
+    desde = fechaIso(query.desde);
+    if (!desde) errores.push('desde debe ser una fecha válida con formato AAAA-MM-DD');
+  }
+  let hasta = null;
+  if (query.hasta !== undefined && query.hasta !== '') {
+    hasta = fechaIso(query.hasta);
+    if (!hasta) errores.push('hasta debe ser una fecha válida con formato AAAA-MM-DD');
+  }
+  if (desde && hasta && desde > hasta) errores.push('desde no puede ser posterior a hasta');
+
+  return { errores, datos: { busqueda, pagina, vista, estado, sedeId, propietario, desde, hasta } };
 }
 
 // Serial del equipo (S/N): de 3 a 60 caracteres. 'obligatorio' depende del origen del caso.
