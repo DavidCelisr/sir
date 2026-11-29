@@ -104,6 +104,8 @@ export default function CotizacionDetalle() {
           <Link to="/cotizaciones">Volver al listado</Link>
           {/* El PDF sale de "Guardar como PDF" del diálogo de impresión del navegador */}
           <button type="button" onClick={() => window.print()}>Imprimir o guardar como PDF</button>
+          {/* Crear un caso desde esta cotización: lo hacen el Administrador y el Técnico Líder, como la cotización */}
+          <Link to={`/cotizaciones/${id}/crear-caso`} className="boton-enlace">Crear caso</Link>
           <button type="button" disabled={!tieneCorreo || enviando} onClick={enviar}>
             {enviando ? 'Enviando…' : 'Enviar al cliente'}
           </button>

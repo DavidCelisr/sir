@@ -74,9 +74,16 @@ const aDetalle = (c, rol) => ({
 
 // ---------- Consulta ----------
 
+// Las fechas del filtro son de Colombia (UTC-5, sin horario de verano). «Hasta» incluye todo ese día.
+const inicioDelDia = (iso) => new Date(`${iso}T00:00:00-05:00`);
+const DIA_MS = 24 * 60 * 60 * 1000;
+
 // Bandeja de casos. Los TRES roles ven TODOS los casos de la empresa. La vista «mis» muestra solo
 // los casos ABIERTOS cuyo propietario es quien consulta. empresaId y usuarioId vienen del token.
-export async function listarCasos({ empresaId, usuarioId }, { busqueda, pagina, vista, estado, sedeId }) {
+export async function listarCasos(
+  { empresaId, usuarioId },
+  { busqueda, pagina, vista, estado, sedeId, propietario, desde, hasta },
+) {
   const documento = normalizarDocumento(busqueda); // "1.012.345" encuentra "1012345678"
   const coincidencia = /^0*(\d{1,8})$/.exec(busqueda); // "00000123" y "123" son el mismo número
   const numero = coincidencia ? Number(coincidencia[1]) : null;
@@ -86,6 +93,16 @@ export async function listarCasos({ empresaId, usuarioId }, { busqueda, pagina, 
   if (vista === 'mis') condiciones.push({ propietarioId: usuarioId, estado: { notIn: ESTADOS_TERMINALES } });
   if (estado) condiciones.push({ estado });
   if (sedeId) condiciones.push({ sedeId });
+  if (propietario === 'sistema') condiciones.push({ propietarioId: null }); // sin técnico asignado
+  else if (propietario) condiciones.push({ propietarioId: propietario });
+  if (desde || hasta) {
+    condiciones.push({
+      creadoEn: {
+        ...(desde ? { gte: inicioDelDia(desde) } : {}),
+        ...(hasta ? { lt: new Date(inicioDelDia(hasta).getTime() + DIA_MS) } : {}),
+      },
+    });
+  }
   if (busqueda) {
     condiciones.push({
       OR: [
@@ -290,4 +307,27 @@ export async function crearCaso({ empresaId, usuarioId, rol }, { cliente: datosC
     return { caso: creado, clienteNuevo: nuevo };
   });
   return responderCreacion(caso, rol, { clienteNuevo });
+}
+
+// Opciones de los filtros de la bandeja. La necesitan los TRES roles; el Técnico no puede leer /sedes ni
+// /usuarios. Solo devuelve nombres: ni documentos ni correos. Incluye las sedes y los usuarios ELIMINADOS que
+// tengan casos, para poder filtrar los casos antiguos (se marcan como eliminados). empresaId viene del token.
+export async function listarFiltros({ empresaId }) {
+  const [sedes, usuarios] = await Promise.all([
+    prisma.sede.findMany({
+      where: { empresaId, OR: [{ activo: true }, { casos: { some: {} } }] },
+      orderBy: [{ esPrincipal: 'desc' }, { nombre: 'asc' }, { id: 'asc' }],
+      select: { id: true, nombre: true, ciudad: true, activo: true },
+    }),
+    prisma.usuario.findMany({
+      where: { empresaId, OR: [{ activo: true }, { casosPropios: { some: {} } }] },
+      orderBy: [{ nombre: 'asc' }, { id: 'asc' }],
+      select: { id: true, nombre: true, activo: true },
+    }),
+  ]);
+
+  return {
+    sedes: sedes.map((s) => ({ id: s.id, nombre: s.nombre, ciudad: s.ciudad, eliminada: !s.activo })),
+    propietarios: usuarios.map((u) => ({ id: u.id, nombre: u.nombre, eliminado: !u.activo })),
+  };
 }

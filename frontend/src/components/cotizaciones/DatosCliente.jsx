@@ -10,7 +10,7 @@ const etiquetaTipo = (valor) => TIPOS_DOCUMENTO.find((t) => t.valor === valor)?.
 //  - estado 'nuevo': se muestra el formulario para registrarlo.
 export default function DatosCliente({
   documento, nuevo, estado, existente, errores, errorBusqueda,
-  onCambioDocumento, onCambioNuevo, onBuscar,
+  onCambioDocumento, onCambioNuevo, onBuscar, ayudaCorreo,
 }) {
   // Enter en el número de documento busca al cliente. No debe hacer nada más.
   const alPulsarTecla = (e) => {
@@ -72,7 +72,7 @@ export default function DatosCliente({
             onCambio={onCambioNuevo} maxLength={150} autoComplete="off" error={errores.nombre} />
           <Campo etiqueta="Correo electrónico" nombre="correo" tipo="email" valor={nuevo.correo}
             onCambio={onCambioNuevo} requerido={false} maxLength={120} autoComplete="off"
-            ayuda="Sin correo, la cotización se entrega impresa o como PDF."
+            ayuda={ayudaCorreo ?? 'Sin correo, la cotización se entrega impresa o como PDF.'}
             error={errores.correo} />
           <Campo etiqueta="Teléfono o celular" nombre="telefono" tipo="tel" valor={nuevo.telefono}
             onCambio={onCambioNuevo} requerido={false} maxLength={20} autoComplete="off" error={errores.telefono} />
