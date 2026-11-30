@@ -63,12 +63,22 @@ export async function obtenerGestion({ empresaId, usuarioId, rol }, id) {
 // ---------- Estado ----------
 
 // Cambio MANUAL de estado: sin secuencia obligatoria y sin transiciones automáticas. «Cerrado» y «Cancelado» no
-// se alcanzan por aquí. No notifica al cliente y no deja entrada en el Feed.
-export async function cambiarEstado({ empresaId }, id, { estado }) {
+// se alcanzan por aquí. No notifica al cliente. Deja una entrada en el Feed con el estado anterior y el
+// estado nuevo. Escalar son dos pasos manuales: este cambio de estado y el cambio de propietario.
+export async function cambiarEstado({ empresaId, usuarioId }, id, { estado }) {
   return prisma.$transaction(async (tx) => {
     const caso = await casoAbierto(tx, empresaId, id);
     if (caso.estado === estado) throw new ErrorNegocio(409, 'El caso ya está en ese estado');
+
     await tx.caso.update({ where: { id }, data: { estado } });
+    await tx.eventoCaso.create({
+      data: {
+        empresaId, casoId: id, tipo: 'CAMBIO_ESTADO',
+        estadoCaso: caso.estado, // el estado ANTES del cambio
+        estadoNuevo: estado,
+        actorId: usuarioId, actorNombre: await nombreDe(tx, empresaId, usuarioId),
+      },
+    });
     return { estado };
   });
 }

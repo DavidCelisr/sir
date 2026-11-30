@@ -422,3 +422,18 @@ dialog.dialogo-cancelar { width: 460px; max-width: 92vw; border: 1px solid #333;
 .desplegable > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
 .desplegable[open] > summary { border-bottom: 1px solid #ddd; margin-bottom: 12px; }
 .feed-lateral { border: 1px solid #ccc; padding: 0 12px 12px; }
+
+/* Pestañas dentro del caso: Detalles, Materiales y Feed (y Movimientos / Notas) */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; border-bottom: 2px solid #999; }
+.tab { padding: 8px 16px; border: 1px solid #999; border-bottom: none; background: #f3f3f3; cursor: pointer; }
+.tab[aria-selected="true"] { background: #fff; font-weight: 600; box-shadow: inset 0 3px 0 #333; }
+.panel-tab { padding: 16px 0; }
+.panel-tab[hidden] { display: none; }
+.pestanas-internas .tabs { margin-top: 0; border-bottom-width: 1px; }
+
+/* Materiales del caso */
+.barra-materiales { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+dialog.dialogo-materiales { width: 860px; max-width: 94vw; border: 1px solid #333; padding: 16px 20px; }
+.dialogo-materiales input[type="search"] { padding: 6px 8px; }
+.advertencia-stock { display: block; margin-top: 2px; font-weight: 600; color: #8a4b00; }
+.tabla input.cantidad[aria-invalid="true"] { border: 1px solid #b00020; }
