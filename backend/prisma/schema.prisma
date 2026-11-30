@@ -76,6 +76,7 @@ model Empresa {
   casos               Caso[]
   contadorCaso        ContadorCaso?
   eventosCaso         EventoCaso[]
+  notasCaso           NotaCaso[]
 
   @@unique([tipoIdentificacion, numeroIdentificacion])
 }
@@ -132,6 +133,7 @@ model Usuario {
   eventosComoActor           EventoCaso[]         @relation("EventoActor")
   eventosPropietarioAnterior EventoCaso[]         @relation("EventoPropietarioAnterior")
   eventosPropietarioNuevo    EventoCaso[]         @relation("EventoPropietarioNuevo")
+  notasCaso                  NotaCaso[]           @relation("AutorNota")
 
   @@index([empresaId])
 }
@@ -390,6 +392,13 @@ model Caso {
   creadoEn      DateTime @default(now()) // fecha de llegada
   actualizadoEn DateTime @updatedAt
 
+  // Certificación: pertenece al caso, no al propietario; se conserva al reasignar
+  certificado          Boolean   @default(false)
+  certificadoEn        DateTime?
+  certificadoPorNombre String? // nombre TAL COMO ERA al certificar
+
+  notas NotaCaso[]
+
   eventos EventoCaso[]
 
   @@unique([empresaId, numero])
@@ -431,5 +440,29 @@ model EventoCaso {
   creadoEn    DateTime @default(now())
 
   @@index([casoId, creadoEn])
+  @@index([empresaId])
+}
+
+enum TipoNotaCaso {
+  REALIZADO // «Lo realizado»
+  CERTIFICACION // notas internas de certificación
+}
+
+// Entradas de «Lo realizado» y notas internas de certificación. Son un historial: se agregan, no se editan ni
+// se eliminan (un disparador de PostgreSQL lo garantiza). Guardan el autor como texto.
+model NotaCaso {
+  id          Int          @id @default(autoincrement())
+  empresaId   Int
+  empresa     Empresa      @relation(fields: [empresaId], references: [id])
+  casoId      Int
+  caso        Caso         @relation(fields: [casoId], references: [id], onDelete: Restrict)
+  tipo        TipoNotaCaso
+  texto       String
+  autorId     Int
+  autor       Usuario      @relation("AutorNota", fields: [autorId], references: [id], onDelete: Restrict)
+  autorNombre String // nombre TAL COMO ERA al escribirla
+  creadoEn    DateTime     @default(now())
+
+  @@index([casoId, tipo, creadoEn])
   @@index([empresaId])
 }

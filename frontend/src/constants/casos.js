@@ -10,6 +10,11 @@ export const ESTADOS_CASO = [
 ]
 export const ETIQUETA_ESTADO = Object.fromEntries(ESTADOS_CASO.map((e) => [e.valor, e.etiqueta]))
 export const ETIQUETA_ORIGEN = { COTIZACION: 'Cotización', PLATAFORMA: 'Plataforma' }
+export const ESTADOS_TERMINALES = ['CERRADO', 'CANCELADO']
+
+// Estados que se pueden marcar a mano desde la barra, en su orden de referencia. «Cerrado» llega con la
+// facturación y «Cancelado» tiene su propia acción con motivo.
+export const ESTADOS_BARRA = ESTADOS_CASO.filter((e) => !ESTADOS_TERMINALES.includes(e.valor))
 
 // Vistas de la bandeja: «Mis casos» muestra solo los casos ABIERTOS del usuario
 export const VISTAS = [
@@ -25,4 +30,14 @@ export function avisoDeCreacion(caso) {
     FALLIDO: ' No se pudo enviar el aviso al cliente.',
   }[caso.avisoCliente] ?? ''
   return `El caso ${caso.codigo} fue creado.${aviso}`
+}
+
+// Mensaje tras cancelar un caso, según lo que ocurrió con el aviso al cliente
+export function avisoDeCancelacion(respuesta) {
+  const aviso = {
+    ENVIADO: ' Se avisó al cliente.',
+    SIN_CORREO: ' El cliente no tiene correo registrado: no se le pudo avisar.',
+    FALLIDO: ' No se pudo enviar el aviso al cliente.',
+  }[respuesta.avisoCliente] ?? ''
+  return `El caso fue cancelado.${aviso}`
 }
