@@ -75,6 +75,7 @@ model Empresa {
   sedes               Sede[]
   casos               Caso[]
   contadorCaso        ContadorCaso?
+  eventosCaso         EventoCaso[]
 
   @@unique([tipoIdentificacion, numeroIdentificacion])
 }
@@ -109,25 +110,28 @@ model Invitacion {
 }
 
 model Usuario {
-  id                  Int                  @id @default(autoincrement())
-  empresaId           Int
-  empresa             Empresa              @relation(fields: [empresaId], references: [id])
-  rol                 RolUsuario
-  nombre              String
-  nombres             String
-  apellidos           String?
-  tipoDocumento       TipoDocumento?
-  numeroDocumento     String?
-  nombreUsuario       String               @unique
-  correo              String
-  passwordHash        String
-  activo              Boolean              @default(true)
-  creadoEn            DateTime             @default(now())
-  codigosRecuperacion CodigoRecuperacion[]
-  movimientosPieza    MovimientoPieza[]
-  cotizaciones        Cotizacion[]
-  casosPropios        Caso[]               @relation("PropietarioCaso")
-  casosCreados        Caso[]               @relation("CreadorCaso")
+  id                         Int                  @id @default(autoincrement())
+  empresaId                  Int
+  empresa                    Empresa              @relation(fields: [empresaId], references: [id])
+  rol                        RolUsuario
+  nombre                     String
+  nombres                    String
+  apellidos                  String?
+  tipoDocumento              TipoDocumento?
+  numeroDocumento            String?
+  nombreUsuario              String               @unique
+  correo                     String
+  passwordHash               String
+  activo                     Boolean              @default(true)
+  creadoEn                   DateTime             @default(now())
+  codigosRecuperacion        CodigoRecuperacion[]
+  movimientosPieza           MovimientoPieza[]
+  cotizaciones               Cotizacion[]
+  casosPropios               Caso[]               @relation("PropietarioCaso")
+  casosCreados               Caso[]               @relation("CreadorCaso")
+  eventosComoActor           EventoCaso[]         @relation("EventoActor")
+  eventosPropietarioAnterior EventoCaso[]         @relation("EventoPropietarioAnterior")
+  eventosPropietarioNuevo    EventoCaso[]         @relation("EventoPropietarioNuevo")
 
   @@index([empresaId])
 }
@@ -386,10 +390,46 @@ model Caso {
   creadoEn      DateTime @default(now()) // fecha de llegada
   actualizadoEn DateTime @updatedAt
 
+  eventos EventoCaso[]
+
   @@unique([empresaId, numero])
   @@index([empresaId, estado])
   @@index([empresaId, creadoEn])
   @@index([empresaId, propietarioId])
   @@index([sedeId])
   @@index([clienteId])
+}
+
+enum TipoEventoCaso {
+  CAMBIO_PROPIETARIO
+  CANCELACION // se registra desde la rama de estados
+}
+
+// Feed del caso: solo cambios de propietario y la cancelación. Es un historial: no se modifica ni
+// se elimina (un disparador de PostgreSQL lo garantiza). Guarda los NOMBRES de entonces como texto y el
+// ESTADO que tenía el caso en ese momento.
+model EventoCaso {
+  id         Int            @id @default(autoincrement())
+  empresaId  Int
+  empresa    Empresa        @relation(fields: [empresaId], references: [id])
+  casoId     Int
+  caso       Caso           @relation(fields: [casoId], references: [id], onDelete: Restrict)
+  tipo       TipoEventoCaso
+  estadoCaso EstadoCaso // estado del caso en el momento del evento
+
+  propietarioAnteriorId     Int?
+  propietarioAnterior       Usuario? @relation("EventoPropietarioAnterior", fields: [propietarioAnteriorId], references: [id], onDelete: Restrict)
+  propietarioAnteriorNombre String? // «Sistema» cuando no había técnico
+  propietarioNuevoId        Int?
+  propietarioNuevo          Usuario? @relation("EventoPropietarioNuevo", fields: [propietarioNuevoId], references: [id], onDelete: Restrict)
+  propietarioNuevoNombre    String?
+  motivo                    String? // solo en la cancelación
+
+  actorId     Int
+  actor       Usuario  @relation("EventoActor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorNombre String // nombre TAL COMO ERA al actuar
+  creadoEn    DateTime @default(now())
+
+  @@index([casoId, creadoEn])
+  @@index([empresaId])
 }

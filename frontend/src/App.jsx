@@ -20,7 +20,7 @@ import Sedes from './pages/Sedes.jsx'
 import SedeNueva from './pages/SedeNueva.jsx'
 import SedeEditar from './pages/SedeEditar.jsx'
 import CasoNuevo from './pages/CasoNuevo.jsx'
-import CasoDetalle from './pages/CasoDetalle.jsx'
+import CasoEnPestana from './pages/CasoEnPestana.jsx'
 import CasoDesdeCotizacion from './pages/CasoDesdeCotizacion.jsx'
 
 // Mapa de pantallas: cada URL muestra una pantalla del documento de definición.
@@ -59,7 +59,7 @@ export default function App() {
         <Route path="/sedes/:id/editar" element={<RutaRol roles={SOLO_ADMINISTRADOR}><SedeEditar /></RutaRol>} />
         {/* Casos: la bandeja es /inicio. Crear: Administrador y Técnico Líder; consultar: los tres roles */}
         <Route path="/casos/nuevo" element={<RutaRol roles={ADMIN_Y_LIDER}><CasoNuevo /></RutaRol>} />
-        <Route path="/casos/:id" element={<CasoDetalle />} />
+        <Route path="/casos/:id" element={<CasoEnPestana />} />
         <Route path="/cotizaciones/:id/crear-caso" element={<RutaRol roles={ADMIN_Y_LIDER}><CasoDesdeCotizacion /></RutaRol>} />
       </Route>
 

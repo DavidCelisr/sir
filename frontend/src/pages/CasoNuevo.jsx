@@ -10,17 +10,19 @@ import { numero } from '../utils/formato.js'
 const OBLIGATORIO = 'Este campo es obligatorio'
 const LIMITE_DIAGNOSTICO = 2000
 
-// Crear caso sin cotización. Solo el Administrador y el Técnico Líder. El caso nace en
-// estado Nuevo con propietario «Sistema»; asignar un técnico llega con el cambio de propietario. El serial del
-// equipo (S/N) es obligatorio. El borrador no se guarda.
+// Crear caso sin cotización. Solo el Administrador y el Técnico Líder. El caso nace
+// en estado Nuevo. El propietario inicial es OPCIONAL: sin elegir, queda en «Sistema»; si se elige un usuario, el
+// Feed registra «de Sistema a X». El serial del equipo (S/N) es obligatorio. El borrador no se guarda.
 export default function CasoNuevo() {
   const { llamar } = useSesion()
   const navegar = useNavigate()
   const cliente = useClienteDocumento()
 
-  const [datos, setDatos] = useState({ sedeId: '', diagnostico: '', serial: '' })
+  const [datos, setDatos] = useState({ sedeId: '', propietarioId: '', diagnostico: '', serial: '' })
   const [sedes, setSedes] = useState([])
   const [cargaSedes, setCargaSedes] = useState('cargando') // 'cargando' | 'listo' | 'error'
+  const [propietarios, setPropietarios] = useState([])
+  const [cargaPropietarios, setCargaPropietarios] = useState('cargando')
   const [erroresPagina, setErroresPagina] = useState({})
   const [erroresServidor, setErroresServidor] = useState([])
   const [enviando, setEnviando] = useState(false)
@@ -45,7 +47,27 @@ export default function CasoNuevo() {
     }
   }, [llamar])
 
+  // Pide los usuarios para el propietario inicial. Sale de /casos/filtros porque el Técnico Líder no puede leer
+  // /usuarios. Solo se ofrecen los ACTIVOS. Tras un conflicto, la elección se borra si ese usuario ya no está.
+  const cargarPropietarios = useCallback(async () => {
+    setCargaPropietarios('cargando')
+    try {
+      const respuesta = await llamar('/api/portal/casos/filtros')
+      const activos = respuesta.propietarios.filter((p) => !p.eliminado)
+      setPropietarios(activos)
+      setDatos((previo) => (
+        !previo.propietarioId || activos.some((p) => String(p.id) === previo.propietarioId)
+          ? previo
+          : { ...previo, propietarioId: '' }
+      ))
+      setCargaPropietarios('listo')
+    } catch {
+      setCargaPropietarios('error')
+    }
+  }, [llamar])
+
   useEffect(() => { cargarSedes(true) }, [cargarSedes])
+  useEffect(() => { cargarPropietarios() }, [cargarPropietarios])
 
   const cambiar = (e) => setDatos((previo) => ({ ...previo, [e.target.name]: e.target.value }))
 
@@ -70,13 +92,19 @@ export default function CasoNuevo() {
           sedeId: Number(datos.sedeId),
           diagnostico: datos.diagnostico,
           serial,
+          // Sin elegir, no se envía propietario y el caso queda en «Sistema»
+          propietarioId: datos.propietarioId ? Number(datos.propietarioId) : null,
         },
       })
-      navegar(`/casos/${creado.id}`, { state: { aviso: avisoDeCreacion(creado) } })
+      const asignado = creado.propietarioId ? ` Quedó asignado a ${creado.propietario}.` : ''
+      navegar(`/casos/${creado.id}`, { state: { aviso: `${avisoDeCreacion(creado)}${asignado}` } })
     } catch (error) {
-      // 409: la sede ya no está disponible. Lo escrito se conserva; las sedes se vuelven a pedir.
+      // 409: la sede o el usuario elegido ya no están disponibles. Lo escrito se conserva; las listas se vuelven a pedir.
       setErroresServidor(error.errores?.length > 0 ? error.errores : [error.message])
-      if (error.estado === 409) cargarSedes(false)
+      if (error.estado === 409) {
+        cargarSedes(false)
+        cargarPropietarios()
+      }
     } finally {
       setEnviando(false)
     }
@@ -92,7 +120,7 @@ export default function CasoNuevo() {
   return (
     <section>
       <h1>Crear caso</h1>
-      <p>El caso se crea en estado Nuevo y con propietario «Sistema».</p>
+      <p>El caso se crea en estado Nuevo. Si no elige un propietario inicial, queda en «Sistema».</p>
 
       {/* Sin <form> envolvente: un Enter en cualquier campo no debe crear el caso */}
       <div>
@@ -117,6 +145,24 @@ export default function CasoNuevo() {
                 ? `Dirección: ${sedeElegida.direccion ?? 'No registrada'} · Departamento: ${sedeElegida.departamento}`
                 : 'Sede a la que corresponde el caso.'}
               error={errores.sedeId} />
+          )}
+
+          {/* Propietario inicial: opcional. El valor vacío significa «Sistema» (sin técnico asignado) */}
+          {cargaPropietarios === 'error' ? (
+            <div className="alerta" role="alert">
+              No se pudieron cargar los usuarios; el caso se puede crear en «Sistema».{' '}
+              <button type="button" onClick={cargarPropietarios}>Reintentar</button>
+            </div>
+          ) : (
+            <div className="campo">
+              <label htmlFor="campo-propietarioId">Propietario inicial (opcional)</label>
+              <select id="campo-propietarioId" name="propietarioId" value={datos.propietarioId} onChange={cambiar}
+                disabled={cargaPropietarios === 'cargando'}>
+                <option value="">Sistema (sin técnico)</option>
+                {propietarios.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              </select>
+              <small className="ayuda">Si no elige a nadie, el caso queda en «Sistema» y se asigna después desde la bandeja.</small>
+            </div>
           )}
 
           <Campo etiqueta="Serial del equipo (S/N)" nombre="serial" valor={datos.serial} onCambio={cambiar}

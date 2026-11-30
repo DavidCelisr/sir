@@ -6,7 +6,8 @@ const { TipoDocumento, EstadoCaso } = prismaClient;
 const TIPOS_DOCUMENTO = Object.values(TipoDocumento);
 const ESTADOS = Object.values(EstadoCaso);
 
-export const POR_PAGINA = 25; // casos por página (provisional, se puede cambiar en el futuro)
+export const POR_PAGINA = 25; // casos por página
+export const MAX_CASOS_POR_OPERACION = 25; // casos que se pueden reasignar a la vez en la bandeja de casos
 
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 // Recorta y colapsa los espacios repetidos: "  SN   123 " -> "SN 123"
@@ -35,8 +36,8 @@ function fechaIso(valor) {
   return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor ? valor : null;
 }
 
-// Bandeja: vista «todos» o «mis» (mis casos abiertos), filtros por estado, sede, propietario
-// y rango de fecha de llegada, búsqueda por número, nombre o documento del cliente, y página.
+// Bandeja: vista «todos» o «mis» (mis casos abiertos), filtros por estado, sede,
+// propietario y FECHA DE APERTURA (un solo día), búsqueda por número, nombre o documento del cliente, y página.
 export function validarConsulta(query = {}) {
   const errores = [];
 
@@ -80,20 +81,14 @@ export function validarConsulta(query = {}) {
     }
   }
 
-  // Rango de fecha de llegada (inclusive), en hora de Colombia
-  let desde = null;
-  if (query.desde !== undefined && query.desde !== '') {
-    desde = fechaIso(query.desde);
-    if (!desde) errores.push('desde debe ser una fecha válida con formato AAAA-MM-DD');
+  // Fecha de apertura: el día (hora de Colombia) en que el caso se registró por primera vez
+  let fecha = null;
+  if (query.fecha !== undefined && query.fecha !== '') {
+    fecha = fechaIso(query.fecha);
+    if (!fecha) errores.push('fecha debe ser una fecha válida con formato AAAA-MM-DD');
   }
-  let hasta = null;
-  if (query.hasta !== undefined && query.hasta !== '') {
-    hasta = fechaIso(query.hasta);
-    if (!hasta) errores.push('hasta debe ser una fecha válida con formato AAAA-MM-DD');
-  }
-  if (desde && hasta && desde > hasta) errores.push('desde no puede ser posterior a hasta');
 
-  return { errores, datos: { busqueda, pagina, vista, estado, sedeId, propietario, desde, hasta } };
+  return { errores, datos: { busqueda, pagina, vista, estado, sedeId, propietario, fecha } };
 }
 
 // Serial del equipo (S/N): de 3 a 60 caracteres. 'obligatorio' depende del origen del caso.
@@ -141,8 +136,8 @@ function validarCliente(c, errores) {
   return cliente;
 }
 
-// Crear un caso SIN cotización. Aquí NO se leen empresaId, numero, estado, propietario ni
-// token: se ignoran a propósito; el servidor los determina. Serial obligatorio como identficador de cada equipo.
+// Crear un caso SIN cotización. Aquí NO se leen empresaId, numero, estado ni token: se ignoran a
+// propósito. Serial obligatorio. propietarioId es OPCIONAL: sin él, el caso queda en «Sistema».
 export function validarCasoNuevo(body = {}) {
   const errores = [];
   const c = body.cliente && typeof body.cliente === 'object' && !Array.isArray(body.cliente) ? body.cliente : {};
@@ -155,11 +150,20 @@ export function validarCasoNuevo(body = {}) {
   if (diagnostico && diagnostico.length > 2000) errores.push('diagnostico no puede pasar de 2000 caracteres');
 
   const serial = validarSerial(body.serial, true, errores);
-  return { errores, datos: { cliente, sedeId, diagnostico, serial } };
+
+  let propietarioId = null;
+  if (body.propietarioId !== undefined && body.propietarioId !== null && body.propietarioId !== '') {
+    const n = entero(body.propietarioId);
+    if (idValido(n)) propietarioId = n;
+    else errores.push('propietarioId no es válido');
+  }
+
+  return { errores, datos: { cliente, sedeId, diagnostico, serial, propietarioId } };
 }
 
 // Crear un caso DESDE una cotización. La sede solo se pide si la cotización es anterior a las sedes
-// (el servicio lo comprueba). El serial es opcional aquí: se puede completar luego en los detalles del caso.
+// (el servicio lo comprueba). El serial es opcional aquí. El caso nace SIEMPRE en «Sistema»: cualquier
+// propietarioId que llegue se ignora.
 export function validarCasoDesdeCotizacion(body = {}) {
   const errores = [];
 
@@ -175,4 +179,32 @@ export function validarCasoDesdeCotizacion(body = {}) {
 
   const serial = validarSerial(body.serial, false, errores);
   return { errores, datos: { cotizacionId, sedeId, serial } };
+}
+
+// Cambiar el propietario de uno o varios casos. casoIds: de 1 a 25 ids distintos.
+// propietarioId es OBLIGATORIO: el id de un usuario, o null para devolver los casos a «Sistema».
+export function validarCambioPropietario(body = {}) {
+  const errores = [];
+
+  let casoIds = [];
+  if (!Array.isArray(body.casoIds) || body.casoIds.length === 0) {
+    errores.push('casoIds debe incluir al menos un caso');
+  } else if (body.casoIds.length > MAX_CASOS_POR_OPERACION) {
+    errores.push(`casoIds no puede pasar de ${MAX_CASOS_POR_OPERACION} casos por operación`);
+  } else {
+    casoIds = body.casoIds.map(entero);
+    if (casoIds.some((n) => !idValido(n))) errores.push('casoIds solo puede contener ids de casos');
+    else if (new Set(casoIds).size !== casoIds.length) errores.push('casoIds no puede repetir casos');
+  }
+
+  let propietarioId = null;
+  if (body.propietarioId === undefined) {
+    errores.push('propietarioId es obligatorio: el id de un usuario, o null para «Sistema»');
+  } else if (body.propietarioId !== null) {
+    const n = entero(body.propietarioId);
+    if (idValido(n)) propietarioId = n;
+    else errores.push('propietarioId no es válido');
+  }
+
+  return { errores, datos: { casoIds, propietarioId } };
 }
