@@ -3,6 +3,9 @@ import { soloRoles } from '../../middlewares/soloRoles.js';
 import {
   listar, ver, feed, crear, crearDesdeCotizacion, filtros, cambiarPropietario,
 } from './casos.controller.js';
+import {
+  gestion, estado, detalles, realizado, notaCertificacion, certificacion, cancelar,
+} from './casos.gestion.controller.js';
 
 // Ya llegan protegidas desde index.js (autenticar + soloEmpresa)
 const router = Router();
@@ -18,6 +21,18 @@ router.post('/propietario', cambiarPropietario);
 
 router.get('/:id', ver);
 router.get('/:id/feed', feed);
+router.get('/:id/gestion', gestion);
+
+// los TRES roles cambian el estado a mano, editan el diagnóstico y el serial, agregan «Lo realizado» y cancelan.
+router.patch('/:id/estado', estado);
+router.patch('/:id/detalles', detalles);
+router.post('/:id/realizado', realizado);
+router.post('/:id/cancelar', cancelar);
+
+// las notas internas de certificación, el Administrador y el Técnico Líder. La casilla de certificación exige
+// además ser el propietario del caso (el servicio lo comprueba con el caso bloqueado).
+router.post('/:id/notas-certificacion', soloRoles('ADMINISTRADOR', 'TECNICO_LIDER'), notaCertificacion);
+router.patch('/:id/certificacion', soloRoles('ADMINISTRADOR', 'TECNICO_LIDER'), certificacion);
 
 // Crear casos: solo el Administrador y el Técnico Líder. El Técnico no crea casos.
 router.post('/desde-cotizacion', soloRoles('ADMINISTRADOR', 'TECNICO_LIDER'), crearDesdeCotizacion);

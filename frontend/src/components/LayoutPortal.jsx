@@ -32,8 +32,8 @@ export default function LayoutPortal() {
         <BarraPestanas />
       </header>
 
-      {/* La bandeja ocupa todo el ancho disponible; las demás pantallas conservan su ancho de lectura */}
-      <main className={pathname === '/inicio' ? 'ancho' : undefined}>
+      {/* La bandeja y el detalle de un caso ocupan todo el ancho disponible */}
+       <main className={pathname === '/inicio' || /^\/casos\/\d+$/.test(pathname) ? 'ancho' : undefined}>
         <Outlet />
       </main>
     </ProveedorPestanasCasos>
