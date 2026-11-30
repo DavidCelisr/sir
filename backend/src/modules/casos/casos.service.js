@@ -154,6 +154,7 @@ export async function listarFeed({ empresaId }, casoId) {
       id: e.id,
       tipo: e.tipo,
       estado: e.estadoCaso,
+      estadoNuevo: e.estadoNuevo, // solo en los cambios de estado
       propietarioAnterior: e.propietarioAnteriorNombre,
       propietarioNuevo: e.propietarioNuevoNombre,
       motivo: e.motivo,

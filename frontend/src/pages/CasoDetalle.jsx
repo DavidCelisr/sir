@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useSesion } from '../auth/SesionContext.jsx'
+import Pestanas from '../components/Pestanas.jsx'
 import BarraEstados from '../components/casos/BarraEstados.jsx'
 import CambiarPropietario from '../components/casos/CambiarPropietario.jsx'
 import CancelarCaso from '../components/casos/CancelarCaso.jsx'
 import ListaNotas from '../components/casos/ListaNotas.jsx'
+import PestanaMateriales from '../components/casos/PestanaMateriales.jsx'
 import SeccionCertificacion from '../components/casos/SeccionCertificacion.jsx'
 import SeccionCliente from '../components/casos/SeccionCliente.jsx'
 import SeccionDetalles from '../components/casos/SeccionDetalles.jsx'
@@ -17,28 +19,46 @@ const SIN_PERMISOS = {
   editar: false, cambiarEstado: false, cancelar: false, certificar: false, notasCertificacion: false, editarCliente: false,
 }
 const SIN_CERTIFICACION = { certificado: false, fecha: null, por: null }
+const etiquetaEstado = (e) => ETIQUETA_ESTADO[e] ?? e
 
-// Una entrada del Feed: solo cambios de propietario y la cancelación. Los nombres son los DE ENTONCES
-// y cada entrada trae el estado que tenía el caso en ese momento. En la cancelación es el estado PREVIO.
+// Una entrada del Feed: cambios de estado, cambios de propietario y la cancelación. Los
+// nombres son los DE ENTONCES. «estado» es siempre el estado ANTES del evento; en un cambio de estado, «estadoNuevo»
+// es al que pasó.
 function EntradaFeed({ evento }) {
-  const estado = ETIQUETA_ESTADO[evento.estado] ?? evento.estado
-  const esCancelacion = evento.tipo === 'CANCELACION'
+  let cuerpo
+  let nota = null
+  if (evento.tipo === 'CANCELACION') {
+    cuerpo = <>Caso cancelado por <strong>{evento.usuario}</strong>. Motivo: {evento.motivo}.</>
+    nota = `Estado antes de cancelar: ${etiquetaEstado(evento.estado)}`
+  } else if (evento.tipo === 'CAMBIO_ESTADO') {
+    cuerpo = (
+      <>
+        <strong>{evento.usuario}</strong> cambió el estado de <strong>{etiquetaEstado(evento.estado)}</strong> a{' '}
+        <strong>{etiquetaEstado(evento.estadoNuevo)}</strong>.
+      </>
+    )
+  } else {
+    cuerpo = (
+      <>
+        <strong>{evento.usuario}</strong> cambió el propietario de <strong>{evento.propietarioAnterior}</strong> a{' '}
+        <strong>{evento.propietarioNuevo}</strong>.
+      </>
+    )
+    nota = `Estado del caso: ${etiquetaEstado(evento.estado)}`
+  }
   return (
     <li>
       <time dateTime={evento.fecha}>{fechaHora(evento.fecha)}</time>
-      {' · '}
-      {esCancelacion
-        ? <>Caso cancelado por <strong>{evento.usuario}</strong>. Motivo: {evento.motivo}.</>
-        : <><strong>{evento.usuario}</strong> cambió el propietario de <strong>{evento.propietarioAnterior}</strong> a <strong>{evento.propietarioNuevo}</strong>.</>}
-      {' '}<span className="estado-feed">{esCancelacion ? 'Estado antes de cancelar' : 'Estado del caso'}: {estado}</span>
+      {' · '}{cuerpo}
+      {nota && <>{' '}<span className="estado-feed">{nota}</span></>}
     </li>
   )
 }
 
-// Detalle de un caso: la barra de estados, los datos del caso, los «Detalles» en
-// desplegables (cliente, diagnóstico y serial, «Lo realizado», notas internas y certificación) y, a su lado, el Feed.
-// Los permisos de cada acción vienen de GET /casos/:id/gestion, calculados por el servidor. Los materiales del caso
-// llegan en la rama siguiente. El Técnico ve que el caso viene de una cotización, pero no su número.
+// Detalle de un caso: la barra de estados y los datos del caso arriba, y tres
+// pestañas: Detalles (cliente, diagnóstico y serial, lo realizado y certificación), Materiales y Feed (con la
+// subpestaña Notas). Los permisos de cada acción vienen de GET /casos/:id/gestion, calculados por el servidor. El
+// Técnico ve que el caso viene de una cotización, pero no su número.
 function DetalleCaso({ id }) {
   const { llamar } = useSesion()
   const ubicacion = useLocation()
@@ -161,6 +181,74 @@ function DetalleCaso({ id }) {
   const permisos = gestion?.permisos ?? SIN_PERMISOS
   const terminado = ESTADOS_TERMINALES.includes(c.estado) // un caso Cerrado o Cancelado no se modifica
 
+  // Pestaña Detalles: cliente, diagnóstico y serial, lo realizado y certificación
+  const detalles = (
+    <>
+      <details className="desplegable">
+        <summary>Cliente</summary>
+        <SeccionCliente cliente={c.cliente} puedeEditar={permisos.editarCliente} onGuardado={recargar} />
+      </details>
+
+      <details className="desplegable" open>
+        <summary>Diagnóstico y serial</summary>
+        <SeccionDetalles caso={c} puedeEditar={permisos.editar} onGuardado={recargar} />
+      </details>
+
+      <details className="desplegable" open>
+        <summary>Lo realizado</summary>
+        <ListaNotas casoId={c.id} ruta="realizado" entradas={gestion?.realizado ?? []}
+          puedeAgregar={permisos.editar} idCampo="texto-realizado" etiqueta="Registrar lo realizado"
+          vacio={cargaGestion === 'cargando' ? 'Cargando…' : 'Todavía no hay nada registrado (por ejemplo, si se habló con el cliente, o comentarios).'}
+          sinPermiso={terminado ? 'Un caso cerrado o cancelado no admite nuevas entradas.' : null}
+          onAgregada={recargar} />
+      </details>
+
+      <details className="desplegable">
+        <summary>Certificación</summary>
+        {/* Siempre visible; editable solo para el Administrador o Líder que es el propietario actual */}
+        <SeccionCertificacion casoId={c.id} certificacion={gestion?.certificacion ?? SIN_CERTIFICACION}
+          puedeCertificar={permisos.certificar} onCambiado={recargar} />
+      </details>
+    </>
+  )
+
+  // Subpestaña «Movimientos» del Feed: cambios de estado, de propietario y la cancelación
+  const movimientos = (
+    <>
+      {cargaFeed === 'cargando' && <p>Cargando el Feed…</p>}
+      {cargaFeed === 'error' && (
+        <div className="alerta" role="alert">
+          No se pudo cargar el Feed. <button type="button" onClick={() => setVersion((v) => v + 1)}>Reintentar</button>
+        </div>
+      )}
+      {cargaFeed === 'listo' && eventos.length === 0 && <p>Todavía no hay movimientos en este caso.</p>}
+      {cargaFeed === 'listo' && eventos.length > 0 && (
+        <ol className="feed">
+          {eventos.map((e) => <EntradaFeed key={e.id} evento={e} />)}
+        </ol>
+      )}
+    </>
+  )
+
+  // Subpestaña «Notas» del Feed: comunicaciones internas (por ejemplo, avisar que una pieza solicitada ya fue
+  // registrada en el inventario). Las leen los tres roles; las escriben el Administrador y el Técnico Líder.
+  const notas = (
+    <ListaNotas casoId={c.id} ruta="notas-certificacion" entradas={gestion?.notasCertificacion ?? []}
+      puedeAgregar={permisos.notasCertificacion} idCampo="texto-nota-interna" etiqueta="Agregar una nota"
+      vacio={cargaGestion === 'cargando' ? 'Cargando…' : 'Todavía no hay notas en este caso.'}
+      sinPermiso={terminado
+        ? 'Un caso cerrado o cancelado no admite nuevas notas.'
+        : 'Solo el Administrador y el Técnico Líder escriben notas.'}
+      onAgregada={recargar} />
+  )
+
+  const feed = (
+    <Pestanas etiqueta="Feed del caso" idBase="feed" className="pestanas-internas" pestanas={[
+      { clave: 'movimientos', titulo: 'Movimientos', contenido: movimientos },
+      { clave: 'notas', titulo: 'Notas', contenido: notas },
+    ]} />
+  )
+
   return (
     <section>
       <p><Link to="/inicio">Volver a la bandeja</Link></p>
@@ -169,7 +257,8 @@ function DetalleCaso({ id }) {
       {aviso && <div className="exito" role="status">{aviso}</div>}
 
       {/* Barra de estados: el cambio es manual y se confirma con «Marcar status completado» */}
-      <BarraEstados casoId={c.id} estado={c.estado} puedeCambiar={permisos.cambiarEstado} onCambiado={() => recargar('El estado del caso fue actualizado.')} />
+      <BarraEstados casoId={c.id} estado={c.estado} puedeCambiar={permisos.cambiarEstado}
+        onCambiado={() => recargar('El estado del caso fue actualizado.')} />
 
       {cargaGestion === 'error' && (
         <div className="alerta" role="alert">
@@ -188,7 +277,7 @@ function DetalleCaso({ id }) {
       <h2>Datos del caso</h2>
       <dl className="info-cuenta">
         <dt>Estado</dt>
-        <dd>{ETIQUETA_ESTADO[c.estado] ?? c.estado}</dd>
+        <dd>{etiquetaEstado(c.estado)}</dd>
         <dt>Origen</dt>
         <dd>
           {ETIQUETA_ORIGEN[c.origen] ?? c.origen}
@@ -227,66 +316,12 @@ function DetalleCaso({ id }) {
         </dd>
       </dl>
 
-      {/* Detalles a la izquierda y, a su lado, el Feed. En pantallas estrechas, uno debajo del otro. */}
-      <div className="detalle-caso">
-        <section aria-labelledby="titulo-detalles">
-          <h2 id="titulo-detalles">Detalles</h2>
-
-          <details className="desplegable">
-            <summary>Cliente</summary>
-            <SeccionCliente cliente={c.cliente} puedeEditar={permisos.editarCliente} onGuardado={recargar} />
-          </details>
-
-          <details className="desplegable" open>
-            <summary>Diagnóstico y serial</summary>
-            <SeccionDetalles caso={c} puedeEditar={permisos.editar} onGuardado={recargar} />
-          </details>
-
-          <details className="desplegable" open>
-            <summary>Lo realizado</summary>
-            <ListaNotas casoId={c.id} ruta="realizado" entradas={gestion?.realizado ?? []}
-              puedeAgregar={permisos.editar} idCampo="texto-realizado" etiqueta="Registrar lo realizado"
-              vacio={cargaGestion === 'cargando' ? 'Cargando…' : 'Todavía no hay nada registrado (por ejemplo, si se habló con el cliente, o comentarios).'}
-              sinPermiso={terminado ? 'Un caso cerrado o cancelado no admite nuevas entradas.' : null}
-              onAgregada={recargar} />
-          </details>
-
-          <details className="desplegable">
-            <summary>Notas internas</summary>
-            <ListaNotas casoId={c.id} ruta="notas-certificacion" entradas={gestion?.notasCertificacion ?? []}
-              puedeAgregar={permisos.notasCertificacion} idCampo="texto-nota-certificacion" etiqueta="Agregar una nota interna"
-              vacio={cargaGestion === 'cargando' ? 'Cargando…' : 'Todavía no hay notas internas.'}
-              sinPermiso={terminado
-                ? 'Un caso cerrado o cancelado no admite nuevas notas.'
-                : 'Solo el Administrador y el Técnico Líder agregan notas internas.'}
-              onAgregada={recargar} />
-          </details>
-
-          <details className="desplegable">
-            <summary>Certificación</summary>
-            {/* Siempre visible; editable solo para el Administrador o Líder que es el propietario actual */}
-            <SeccionCertificacion casoId={c.id} certificacion={gestion?.certificacion ?? SIN_CERTIFICACION}
-              puedeCertificar={permisos.certificar} onCambiado={recargar} />
-          </details>
-        </section>
-
-        {/* Feed: solo cambios de propietario y la cancelación */}
-        <aside className="feed-lateral" aria-labelledby="titulo-feed">
-          <h2 id="titulo-feed">Feed</h2>
-          {cargaFeed === 'cargando' && <p>Cargando el Feed…</p>}
-          {cargaFeed === 'error' && (
-            <div className="alerta" role="alert">
-              No se pudo cargar el Feed. <button type="button" onClick={() => setVersion((v) => v + 1)}>Reintentar</button>
-            </div>
-          )}
-          {cargaFeed === 'listo' && eventos.length === 0 && <p>Todavía no hay cambios de propietario en este caso.</p>}
-          {cargaFeed === 'listo' && eventos.length > 0 && (
-            <ol className="feed">
-              {eventos.map((e) => <EntradaFeed key={e.id} evento={e} />)}
-            </ol>
-          )}
-        </aside>
-      </div>
+      {/* Las tres pestañas del caso: Detalles, Materiales y Feed (con Notas) */}
+      <Pestanas etiqueta="Secciones del caso" idBase="caso" pestanas={[
+        { clave: 'detalles', titulo: 'Detalles', contenido: detalles },
+        { clave: 'materiales', titulo: 'Materiales', contenido: <PestanaMateriales casoId={c.id} puedeEditar={permisos.editar} onCambio={recargar} /> },
+        { clave: 'feed', titulo: 'Feed', contenido: feed },
+      ]} />
 
       <CambiarPropietario
         abierto={dialogoPropietario} casoIds={[c.id]} propietarios={propietarios}
