@@ -1,3 +1,4 @@
+import prismaClient from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 import { enviarCorreo } from '../../lib/correo.js';
@@ -6,6 +7,8 @@ import { nombreDeEmpresa } from '../../lib/empresa.js';
 import { ESTADOS_TERMINALES, MAX_NUMERO_CASO, codigoCaso } from '../../lib/casos.js';
 import { codigoCotizacion } from '../cotizaciones/cotizaciones.texto.js';
 import { POR_PAGINA } from './casos.validacion.js';
+
+const { Prisma } = prismaClient;
 
 const INCLUIR = {
   cliente: true,
@@ -20,7 +23,8 @@ const resumir = (t) => {
   return plano.length > 140 ? `${plano.slice(0, 140).trimEnd()}…` : plano;
 };
 
-// Una fila de la bandeja. El token público NUNCA se devuelve.
+// Una fila de la bandeja. 'fecha' es la FECHA Y HORA DE APERTURA: cuando el caso se registró por primera
+// vez. El token público NUNCA se devuelve.
 const aResumen = (c) => ({
   id: c.id,
   numero: c.numero,
@@ -30,12 +34,12 @@ const aResumen = (c) => ({
   sede: `${c.sedeNombre} · ${c.sedeCiudad}`, // la sede de la fotografía del caso
   contacto: c.cliente.nombre,
   diagnostico: resumir(c.diagnostico),
-  fecha: c.creadoEn, // fecha de llegada
+  fecha: c.creadoEn,
   propietarioId: c.propietarioId,
   propietario: c.propietario?.nombre ?? 'Sistema', // sin usuario = propietario base «Sistema»
 });
 
-// Detalle de un caso. Los datos del cliente son los ACTUALES (se corrigen desde el detalle del caso.
+// Detalle de un caso. Los datos del cliente son los ACTUALES.
 // El Técnico no accede a Cotizaciones: ve que el caso viene de una cotización, pero no su número.
 const aDetalle = (c, rol) => ({
   id: c.id,
@@ -74,7 +78,7 @@ const aDetalle = (c, rol) => ({
 
 // ---------- Consulta ----------
 
-// Las fechas del filtro son de Colombia (UTC-5, sin horario de verano). «Hasta» incluye todo ese día.
+// La fecha del filtro es un DÍA de Colombia (UTC-5, sin horario de verano): de las 00:00 a las 24:00 de ese día.
 const inicioDelDia = (iso) => new Date(`${iso}T00:00:00-05:00`);
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -82,7 +86,7 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 // los casos ABIERTOS cuyo propietario es quien consulta. empresaId y usuarioId vienen del token.
 export async function listarCasos(
   { empresaId, usuarioId },
-  { busqueda, pagina, vista, estado, sedeId, propietario, desde, hasta },
+  { busqueda, pagina, vista, estado, sedeId, propietario, fecha },
 ) {
   const documento = normalizarDocumento(busqueda); // "1.012.345" encuentra "1012345678"
   const coincidencia = /^0*(\d{1,8})$/.exec(busqueda); // "00000123" y "123" son el mismo número
@@ -95,13 +99,9 @@ export async function listarCasos(
   if (sedeId) condiciones.push({ sedeId });
   if (propietario === 'sistema') condiciones.push({ propietarioId: null }); // sin técnico asignado
   else if (propietario) condiciones.push({ propietarioId: propietario });
-  if (desde || hasta) {
-    condiciones.push({
-      creadoEn: {
-        ...(desde ? { gte: inicioDelDia(desde) } : {}),
-        ...(hasta ? { lt: new Date(inicioDelDia(hasta).getTime() + DIA_MS) } : {}),
-      },
-    });
+  if (fecha) {
+    // Casos cuya fecha y hora de apertura cae en ese día
+    condiciones.push({ creadoEn: { gte: inicioDelDia(fecha), lt: new Date(inicioDelDia(fecha).getTime() + DIA_MS) } });
   }
   if (busqueda) {
     condiciones.push({
@@ -138,6 +138,31 @@ export async function obtenerCaso({ empresaId, rol }, id) {
   return aDetalle(caso, rol);
 }
 
+// Feed del caso: historial completo de cambios de propietario (y, más adelante, de la cancelación), lo más
+// reciente primero. Los nombres son los DE ENTONCES, guardados como texto, y cada entrada trae el estado que tenía
+// el caso en ese momento. Lo leen los tres roles.
+export async function listarFeed({ empresaId }, casoId) {
+  const caso = await prisma.caso.findFirst({ where: { id: casoId, empresaId }, select: { id: true } });
+  if (!caso) throw new ErrorNegocio(404, 'Caso no encontrado');
+
+  const eventos = await prisma.eventoCaso.findMany({
+    where: { casoId, empresaId },
+    orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
+  });
+  return {
+    eventos: eventos.map((e) => ({
+      id: e.id,
+      tipo: e.tipo,
+      estado: e.estadoCaso,
+      propietarioAnterior: e.propietarioAnteriorNombre,
+      propietarioNuevo: e.propietarioNuevoNombre,
+      motivo: e.motivo,
+      usuario: e.actorNombre,
+      fecha: e.creadoEn,
+    })),
+  };
+}
+
 // ---------- Crear ----------
 
 // Siguiente número de caso de la empresa. Se llama DENTRO de la transacción: el UPDATE deja la fila del
@@ -161,6 +186,14 @@ async function sedeActiva(tx, empresaId, sedeId) {
   return { id: sede.id, nombre: sede.nombre, direccion: sede.direccion, departamento: sede.departamento, ciudad: sede.ciudad };
 }
 
+// Un usuario ACTIVO de ESTA empresa (cualquier rol puede ser propietario). Si no existe, es de otra empresa
+// o fue eliminado, no se puede elegir.
+async function usuarioActivo(tx, empresaId, usuarioId) {
+  const usuario = await tx.usuario.findFirst({ where: { id: usuarioId, empresaId, activo: true }, select: { id: true, nombre: true } });
+  if (!usuario) throw new ErrorNegocio(409, 'El usuario elegido ya no está disponible (no existe o fue eliminado). Elija otro');
+  return usuario;
+}
+
 // Obtiene al cliente o lo crea. Si ya existe, se usan SUS datos almacenados y se ignoran los del cuerpo:
 // las correcciones se hacen desde el detalle de un caso. createMany + skipDuplicates (ON CONFLICT DO NOTHING):
 // si otro caso registró al mismo cliente un instante antes, no anula la transacción: simplemente se reutiliza.
@@ -179,12 +212,14 @@ async function obtenerOCrearCliente(tx, empresaId, datos) {
   return { cliente, nuevo: count === 1 };
 }
 
-// Crea la fila del caso. Nace SIEMPRE en estado Nuevo y con propietario «Sistema»: asignar un técnico llega
-// con el cambio de propietario. empresaId y usuarioId vienen del token.
-async function insertarCaso(tx, { empresaId, usuarioId, origen, cotizacionId, cliente, sede, diagnostico, serial }) {
+// Crea la fila del caso. Nace SIEMPRE en estado Nuevo. 'propietario' es un usuario {id, nombre} o null («Sistema»):
+// si hay propietario inicial, el Feed registra «de Sistema a X» en la misma transacción.
+async function insertarCaso(tx, { empresaId, usuarioId, origen, cotizacionId, cliente, sede, diagnostico, serial, propietario }) {
   const usuario = await tx.usuario.findFirst({ where: { id: usuarioId, empresaId }, select: { nombre: true } });
+  const actorNombre = usuario?.nombre ?? 'Usuario desconocido';
   const numero = await siguienteNumero(tx, empresaId); // lo más tarde posible: la fila del contador queda bloqueada
-  return tx.caso.create({
+
+  const caso = await tx.caso.create({
     data: {
       empresaId, numero, origen,
       cotizacionId: cotizacionId ?? null,
@@ -196,11 +231,24 @@ async function insertarCaso(tx, { empresaId, usuarioId, origen, cotizacionId, cl
       sedeCiudad: sede.ciudad,
       diagnostico: diagnostico ?? null,
       serial: serial ?? null,
+      propietarioId: propietario?.id ?? null,
       creadoPorId: usuarioId,
-      creadoPorNombre: usuario?.nombre ?? 'Usuario desconocido',
+      creadoPorNombre: actorNombre,
     },
     include: INCLUIR,
   });
+
+  if (propietario) {
+    await tx.eventoCaso.create({
+      data: {
+        empresaId, casoId: caso.id, tipo: 'CAMBIO_PROPIETARIO', estadoCaso: caso.estado,
+        propietarioAnteriorId: null, propietarioAnteriorNombre: 'Sistema',
+        propietarioNuevoId: propietario.id, propietarioNuevoNombre: propietario.nombre,
+        actorId: usuarioId, actorNombre,
+      },
+    });
+  }
+  return caso;
 }
 
 // Correo al cliente: equipo recibido, con el número de caso y el enlace de consulta. El token solo viaja
@@ -253,6 +301,7 @@ async function conflictoDeCotizacion(client, empresaId, cotizacionId) {
 
 // crea un caso desde una cotización (cualquiera: la aceptación es verbal y no se registra).
 // El caso toma el cliente y el diagnóstico de la cotización, y su sede con la MISMA fotografía.
+// Nace SIEMPRE con propietario «Sistema»: se asigna después desde la bandeja.
 export async function crearCasoDesdeCotizacion({ empresaId, usuarioId, rol }, { cotizacionId, sedeId, serial }) {
   let caso;
   try {
@@ -282,7 +331,7 @@ export async function crearCasoDesdeCotizacion({ empresaId, usuarioId, rol }, { 
 
       return insertarCaso(tx, {
         empresaId, usuarioId, origen: 'COTIZACION', cotizacionId, cliente, sede,
-        diagnostico: cotizacion.diagnostico, serial,
+        diagnostico: cotizacion.diagnostico, serial, propietario: null,
       });
     });
   } catch (error) {
@@ -296,22 +345,92 @@ export async function crearCasoDesdeCotizacion({ empresaId, usuarioId, rol }, { 
   return responderCreacion(caso, rol, { clienteNuevo: false });
 }
 
-// crea un caso SIN cotización.
-export async function crearCaso({ empresaId, usuarioId, rol }, { cliente: datosCliente, sedeId, diagnostico, serial }) {
+// crea un caso SIN cotización. El cliente se obtiene o se crea como en las cotizaciones.
+// El propietario inicial es OPCIONAL: sin él, el caso queda en «Sistema».
+export async function crearCaso({ empresaId, usuarioId, rol }, { cliente: datosCliente, sedeId, diagnostico, serial, propietarioId }) {
   const { caso, clienteNuevo } = await prisma.$transaction(async (tx) => {
     const sede = await sedeActiva(tx, empresaId, sedeId);
+    const propietario = propietarioId ? await usuarioActivo(tx, empresaId, propietarioId) : null;
     const { cliente, nuevo } = await obtenerOCrearCliente(tx, empresaId, datosCliente);
     const creado = await insertarCaso(tx, {
-      empresaId, usuarioId, origen: 'PLATAFORMA', cotizacionId: null, cliente, sede, diagnostico, serial,
+      empresaId, usuarioId, origen: 'PLATAFORMA', cotizacionId: null, cliente, sede, diagnostico, serial, propietario,
     });
     return { caso: creado, clienteNuevo: nuevo };
   });
   return responderCreacion(caso, rol, { clienteNuevo });
 }
 
-// Opciones de los filtros de la bandeja. La necesitan los TRES roles; el Técnico no puede leer /sedes ni
-// /usuarios. Solo devuelve nombres: ni documentos ni correos. Incluye las sedes y los usuarios ELIMINADOS que
-// tengan casos, para poder filtrar los casos antiguos (se marcan como eliminados). empresaId viene del token.
+// ---------- Cambiar propietario ----------
+
+const ESTADO_TERMINAL = { CERRADO: 'Cerrado', CANCELADO: 'Cancelado' };
+
+// Cambia el propietario de uno o varios casos. Los tres roles pueden hacerlo, a cualquier
+// usuario ACTIVO de la empresa o de vuelta a «Sistema» (propietarioId null). Es TODO O NADA: una sola transacción;
+// si UN caso no cumple las condiciones, no cambia NINGUNO y el mensaje dice cuáles quitar de la selección.
+// Cada caso deja su propia entrada en el Feed. empresaId y usuarioId vienen del token.
+export async function cambiarPropietario({ empresaId, usuarioId }, { casoIds, propietarioId }) {
+  return prisma.$transaction(async (tx) => {
+    // 1. El nuevo propietario: «Sistema» (null) o un usuario activo de esta empresa
+    const nuevo = propietarioId === null ? null : await usuarioActivo(tx, empresaId, propietarioId);
+
+    // 2. Se bloquean los casos, ordenados por id: dos operaciones que se cruzan no se interbloquean, y la segunda
+    //    ve el resultado de la primera. Así el "propietario anterior" del Feed es exacto y nadie puede cerrar un
+    //    caso entre la validación y el cambio.
+    await tx.$queryRaw`SELECT "id" FROM "Caso" WHERE "empresaId" = ${empresaId} AND "id" IN (${Prisma.join(casoIds)}) ORDER BY "id" FOR UPDATE`;
+
+    // 3. Ya bloqueados, se leen. Un caso de otra empresa o inexistente responde igual: 404 sin detalles.
+    const casos = await tx.caso.findMany({
+      where: { id: { in: casoIds }, empresaId },
+      include: { propietario: { select: { nombre: true } } },
+      orderBy: { numero: 'asc' },
+    });
+    if (casos.length !== casoIds.length) throw new ErrorNegocio(404, 'Uno o más casos no existen');
+
+    // 4. Condiciones: un caso terminado no cambia de propietario, y no se "reasigna" a quien ya lo tiene
+    const problemas = [];
+    for (const c of casos) {
+      if (ESTADOS_TERMINALES.includes(c.estado)) {
+        problemas.push(`${codigoCaso(c.numero)} (${ESTADO_TERMINAL[c.estado]}: un caso terminado no cambia de propietario)`);
+      } else if (c.propietarioId === (nuevo?.id ?? null)) {
+        problemas.push(`${codigoCaso(c.numero)} (ya tiene ese propietario)`);
+      }
+    }
+    if (problemas.length > 0) {
+      throw new ErrorNegocio(409, `No se cambió ningún caso. Quite de la selección: ${problemas.join('; ')}`);
+    }
+
+    // 5. Quién actúa, con su nombre de ESTE momento
+    const actor = await tx.usuario.findFirst({ where: { id: usuarioId, empresaId }, select: { nombre: true } });
+    const actorNombre = actor?.nombre ?? 'Usuario desconocido';
+
+    // 6. El cambio y su entrada del Feed por caso
+    const { count } = await tx.caso.updateMany({
+      where: { id: { in: casoIds }, empresaId, estado: { notIn: ESTADOS_TERMINALES } },
+      data: { propietarioId: nuevo?.id ?? null },
+    });
+    if (count !== casos.length) throw new ErrorNegocio(409, 'Los casos cambiaron durante la operación. Intente de nuevo'); // no debería pasar: están bloqueados
+
+    await tx.eventoCaso.createMany({
+      data: casos.map((c) => ({
+        empresaId, casoId: c.id, tipo: 'CAMBIO_PROPIETARIO',
+        estadoCaso: c.estado, // el estado que tenía el caso en este momento
+        propietarioAnteriorId: c.propietarioId,
+        propietarioAnteriorNombre: c.propietario?.nombre ?? 'Sistema',
+        propietarioNuevoId: nuevo?.id ?? null,
+        propietarioNuevoNombre: nuevo?.nombre ?? 'Sistema',
+        actorId: usuarioId, actorNombre,
+      })),
+    });
+
+    return { cambiados: casos.length, propietario: nuevo?.nombre ?? 'Sistema', casos: casos.map((c) => codigoCaso(c.numero)) };
+  });
+}
+
+// ---------- Opciones de los filtros ----------
+
+// Opciones de los filtros de la bandeja y del selector de propietario. La necesitan los TRES roles; el
+// Técnico no puede leer /sedes ni /usuarios. Solo devuelve nombres: ni documentos ni correos. Incluye las sedes y los
+// usuarios ELIMINADOS que tengan casos, para poder filtrar los casos antiguos (se marcan como eliminados).
 export async function listarFiltros({ empresaId }) {
   const [sedes, usuarios] = await Promise.all([
     prisma.sede.findMany({

@@ -367,3 +367,29 @@ main.ancho { max-width: none; }
 .tabla-casos thead th { background: #eee; border-bottom: 2px solid #999; white-space: nowrap; }
 .col-casilla { width: 2em; text-align: center; }
 .fila-seleccionada { background: #eef3fb; }
+
+/* Cambiar propietario */
+dialog.dialogo-propietario { width: 420px; max-width: 92vw; border: 1px solid #333; padding: 16px 20px; }
+.dialogo-propietario input[type="search"] { width: 100%; padding: 6px 8px; box-sizing: border-box; }
+.lista-propietarios { list-style: none; margin: 12px 0 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid #ccc; }
+.lista-propietarios button { width: 100%; text-align: left; padding: 8px 12px; border: none; border-bottom: 1px solid #eee; background: none; cursor: pointer; }
+.lista-propietarios button:hover:not(:disabled) { background: #eee; }
+.sin-resultados { padding: 8px 12px; color: #555; }
+
+/* Detalle del caso: propietario y Feed */
+.propietario-actual { margin-right: 12px; font-weight: 600; }
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed li { padding: 8px 0; border-bottom: 1px solid #ddd; }
+.estado-feed { color: #555; font-size: 0.9em; }
+
+/* Pestañas de casos, en la cabecera */
+.pestanas { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; border-top: 1px solid #ccc; padding-top: 6px; }
+.pestanas ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.pestana { display: inline-flex; align-items: center; border: 1px solid #999; background: #f3f3f3; }
+.pestana a { padding: 6px 10px; color: inherit; text-decoration: none; }
+.pestana button { border: none; background: none; cursor: pointer; padding: 6px 8px; }
+.pestana-fija a { font-weight: 600; }
+.pestana.activa { background: #fff; font-weight: 600; box-shadow: inset 0 -3px 0 #333; }
+.contador-pestanas { color: #555; }
+.lista-pestanas { list-style: none; margin: 16px 0; padding: 0; }
+.lista-pestanas li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid #ddd; }

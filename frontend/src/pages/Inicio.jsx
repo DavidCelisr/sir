@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSesion } from '../auth/SesionContext.jsx'
+import CambiarPropietario from '../components/casos/CambiarPropietario.jsx'
 import FiltrosBandeja from '../components/casos/FiltrosBandeja.jsx'
 import TablaCasos from '../components/casos/TablaCasos.jsx'
 import { ETIQUETA_ESTADO, VISTAS } from '../constants/casos.js'
 import { numero } from '../utils/formato.js'
 
-// Claves de la dirección que se envían al backend. Todo lo demás de la URL se ignora.
-const CLAVES = ['busqueda', 'vista', 'estado', 'sedeId', 'propietarioId', 'desde', 'hasta', 'pagina']
+// Claves de la dirección que se envían al backend. Todo lo demás de la URL se ignora (incluidos los antiguos
+// "desde" y "hasta": la fecha ahora es una sola, la de apertura).
+const CLAVES = ['busqueda', 'vista', 'estado', 'sedeId', 'propietarioId', 'fecha', 'pagina']
 
-// Bandeja de casos: la pantalla principal del portal, la misma para los tres roles.
-// Todos ven todos los casos de la empresa; «Mis casos» muestra solo los abiertos del usuario. Administrador y
-// Técnico Líder pueden crear casos; el Técnico solo consulta. Esto es comodidad de interfaz: los permisos
-// reales los aplica el backend. La vista, los filtros y la búsqueda viven en la dirección (/inicio?vista=mis…).
+// "2026-11-28" -> "28/11/2026"
+const fechaLegible = (iso) => iso.split('-').reverse().join('/')
+
+// Bandeja de casos: la pantalla principal del portal, la misma para los tres
+// roles. Todos ven todos los casos de la empresa; «Mis casos» muestra solo los abiertos del usuario.
+// Administrador y Técnico Líder pueden crear casos; el Técnico solo consulta. Los TRES roles pueden cambiar el
+// propietario de los casos seleccionados. Esto es comodidad de interfaz: los permisos reales los aplica el backend.
+// La vista, los filtros y la búsqueda viven en la dirección (/inicio?vista=mis&estado=NUEVO…).
 export default function Inicio() {
   const { usuario, llamar } = useSesion()
   const [params, setParams] = useSearchParams()
@@ -21,8 +27,7 @@ export default function Inicio() {
   const valor = (nombre) => params.get(nombre) ?? ''
   const vista = valor('vista') === 'mis' ? 'mis' : 'todos'
   const filtros = {
-    estado: valor('estado'), sedeId: valor('sedeId'), propietarioId: valor('propietarioId'),
-    desde: valor('desde'), hasta: valor('hasta'),
+    estado: valor('estado'), sedeId: valor('sedeId'), propietarioId: valor('propietarioId'), fecha: valor('fecha'),
   }
   const busqueda = valor('busqueda')
   const pagina = /^\d+$/.test(valor('pagina')) && Number(valor('pagina')) >= 1 ? Number(valor('pagina')) : 1
@@ -40,6 +45,8 @@ export default function Inicio() {
   const [seleccion, setSeleccion] = useState([]) // ids de los casos seleccionados
   const [opciones, setOpciones] = useState({ sedes: [], propietarios: [] })
   const [cargaOpciones, setCargaOpciones] = useState('cargando')
+  const [dialogoAbierto, setDialogoAbierto] = useState(false)
+  const [aviso, setAviso] = useState('')
 
   // Cambia uno o varios parámetros de la dirección. Cualquier cambio de filtro vuelve a la primera página.
   function cambiar(cambios) {
@@ -49,13 +56,20 @@ export default function Inicio() {
       else siguiente.set(clave, nuevoValor)
     }
     if (!('pagina' in cambios)) siguiente.delete('pagina')
+    setAviso('')
     setParams(siguiente)
   }
 
-  // «Quitar filtros» limpia filtros y búsqueda, y conserva la vista elegida
-  const quitarFiltros = () => setParams(vista === 'mis' ? { vista: 'mis' } : {})
+  // «Mis casos» ya filtra por propietario: al elegirla se quita el filtro de propietario, para no combinarlos
+  const cambiarVista = (nueva) => cambiar(nueva === 'mis' ? { vista: 'mis', propietarioId: '' } : { vista: nueva })
 
-  // Las listas de los filtros se piden una vez
+  // «Quitar filtros» limpia filtros y búsqueda, y conserva la vista elegida
+  const quitarFiltros = () => {
+    setAviso('')
+    setParams(vista === 'mis' ? { vista: 'mis' } : {})
+  }
+
+  // Las listas de los filtros y del selector de propietario se piden una vez
   useEffect(() => {
     let activo = true // evita actualizar el estado si la pantalla ya se cerró
     llamar('/api/portal/casos/filtros')
@@ -68,11 +82,11 @@ export default function Inicio() {
     return () => { activo = false }
   }, [llamar])
 
-  // La bandeja se pide al abrir la pantalla y cada vez que cambia la dirección
+  // La bandeja se pide al abrir la pantalla y cada vez que cambia la dirección o sube 'version'
   useEffect(() => {
     let activo = true
     setCarga('cargando')
-    setSeleccion([]) // la selección no sobrevive a un cambio de página o de filtro (provisional)
+    setSeleccion([]) // la selección no sobrevive a un cambio de página, de filtro o de propietario (provisional)
     llamar(`/api/portal/casos?${claveConsulta}`)
       .then((respuesta) => {
         if (!activo) return
@@ -81,7 +95,7 @@ export default function Inicio() {
       })
       .catch((error) => {
         if (!activo) return
-        // 400: la dirección trae un valor inválido (por ejemplo, ?estado=XX o fechas invertidas)
+        // 400: la dirección trae un valor inválido (por ejemplo, ?estado=XX o una fecha imposible)
         if (error.estado === 400) {
           setMensajeFiltros(error.errores?.join('. ') || error.message)
           setCarga('filtros-invalidos')
@@ -96,6 +110,16 @@ export default function Inicio() {
   const alternarTodos = () =>
     setSeleccion((previo) => (previo.length === datos.casos.length ? [] : datos.casos.map((c) => c.id)))
 
+  // El cambio de propietario se hizo: se cierra el cuadro, se avisa y se vuelve a pedir la bandeja
+  function alCambiarPropietario(respuesta) {
+    setDialogoAbierto(false)
+    setAviso(
+      `${respuesta.cambiados === 1 ? 'El caso' : `Los ${respuesta.cambiados} casos`} ${respuesta.casos.join(', ')} ` +
+      `${respuesta.cambiados === 1 ? 'ahora es de' : 'ahora son de'} ${respuesta.propietario}.`,
+    )
+    setVersion((v) => v + 1)
+  }
+
   // Línea de información: lo que se está viendo y con qué filtros
   const resumen = [`Vista: ${VISTAS.find((v) => v.valor === vista).etiqueta}${vista === 'mis' ? ' (abiertos)' : ''}`]
   if (filtros.estado) resumen.push(`Estado: ${ETIQUETA_ESTADO[filtros.estado] ?? filtros.estado}`)
@@ -107,8 +131,7 @@ export default function Inicio() {
     const propietario = opciones.propietarios.find((p) => String(p.id) === filtros.propietarioId)
     resumen.push(`Propietario: ${filtros.propietarioId === 'sistema' ? 'Sistema' : (propietario?.nombre ?? filtros.propietarioId)}`)
   }
-  if (filtros.desde) resumen.push(`Desde: ${filtros.desde}`)
-  if (filtros.hasta) resumen.push(`Hasta: ${filtros.hasta}`)
+  if (filtros.fecha) resumen.push(`Fecha de apertura: ${fechaLegible(filtros.fecha)}`)
   if (busqueda) resumen.push(`Búsqueda: «${busqueda}»`)
 
   return (
@@ -118,7 +141,7 @@ export default function Inicio() {
         <div className="encabezado-bandeja">
           <h1>Casos</h1>
           <label htmlFor="vista-casos" className="solo-lectores">Vista de casos</label>
-          <select id="vista-casos" className="selector-vista" value={vista} onChange={(e) => cambiar({ vista: e.target.value })}>
+          <select id="vista-casos" className="selector-vista" value={vista} onChange={(e) => cambiarVista(e.target.value)}>
             {VISTAS.map((v) => <option key={v.valor} value={v.valor}>{v.etiqueta}</option>)}
           </select>
         </div>
@@ -126,9 +149,14 @@ export default function Inicio() {
         <div className="herramientas">
           {/* Solo el Administrador y el Técnico Líder crean casos */}
           {puedeCrear && <Link to="/casos/nuevo" className="boton-enlace">Nuevo</Link>}
-          {/* Disponible para los tres roles, pero se habilita con el cambio de propietario (siguiente rama) */}
-          <button type="button" disabled aria-describedby="nota-propietario">Cambiar propietario</button>
-          <small id="nota-propietario">Próximamente</small>
+          {/* Los tres roles cambian el propietario: actúa sobre los casos seleccionados */}
+          <button type="button" disabled={seleccion.length === 0} aria-describedby="nota-propietario"
+            onClick={() => { setAviso(''); setDialogoAbierto(true) }}>
+            Cambiar propietario
+          </button>
+          <small id="nota-propietario">
+            {seleccion.length === 0 ? 'Seleccione uno o más casos' : `${numero(seleccion.length)} ${seleccion.length === 1 ? 'caso' : 'casos'}`}
+          </small>
         </div>
       </div>
 
@@ -138,6 +166,8 @@ export default function Inicio() {
         {' · '}{resumen.join(' · ')}
         {seleccion.length > 0 && ` · ${numero(seleccion.length)} ${seleccion.length === 1 ? 'seleccionado' : 'seleccionados'}`}
       </p>
+
+      {aviso && <div className="exito" role="status">{aviso}</div>}
 
       <FiltrosBandeja
         valores={filtros} opciones={opciones} cargaOpciones={cargaOpciones}
@@ -183,6 +213,11 @@ export default function Inicio() {
           )}
         </>
       )}
+
+      <CambiarPropietario
+        abierto={dialogoAbierto} casoIds={seleccion} propietarios={opciones.propietarios}
+        onCerrar={() => setDialogoAbierto(false)} onCambiado={alCambiarPropietario}
+      />
     </section>
   )
 }

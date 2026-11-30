@@ -1,7 +1,8 @@
 import { ESTADOS_CASO } from '../../constants/casos.js'
 
-// Filtros de la bandeja: estado, sede, propietario y rango de fecha de llegada. Cada cambio se aplica al
-// instante. Las listas de sedes y propietarios salen de GET /api/portal/casos/filtros (los tres roles la leen).
+// Filtros de la bandeja: estado, sede, propietario y FECHA DE APERTURA (un solo día: el día en que el
+// caso se registró por primera vez). Cada cambio se aplica al instante. Las listas de sedes y propietarios salen
+// de GET /api/portal/casos/filtros (los tres roles la leen).
 export default function FiltrosBandeja({ valores, opciones, cargaOpciones, propietarioBloqueado, hayFiltros, onCambio, onQuitar }) {
   const cambiar = (nombre) => (e) => onCambio({ [nombre]: e.target.value })
   const sinOpciones = cargaOpciones !== 'listo'
@@ -39,13 +40,8 @@ export default function FiltrosBandeja({ valores, opciones, cargaOpciones, propi
       </div>
 
       <div>
-        <label htmlFor="filtro-desde">Llegada desde</label>
-        <input id="filtro-desde" type="date" value={valores.desde} onChange={cambiar('desde')} />
-      </div>
-
-      <div>
-        <label htmlFor="filtro-hasta">Llegada hasta</label>
-        <input id="filtro-hasta" type="date" value={valores.hasta} onChange={cambiar('hasta')} />
+        <label htmlFor="filtro-fecha">Fecha de apertura</label>
+        <input id="filtro-fecha" type="date" value={valores.fecha} onChange={cambiar('fecha')} />
       </div>
 
       {hayFiltros && <button type="button" onClick={onQuitar}>Quitar filtros</button>}
