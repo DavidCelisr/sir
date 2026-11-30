@@ -2,6 +2,7 @@ import { prisma } from '../../lib/prisma.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 import { codigoCaso } from '../../lib/casos.js';
 import { casoAbierto, nombreDe } from '../casos/casos.bloqueo.js';
+import { notificarNuevaSolicitud } from '../notificaciones/notificaciones.service.js';
 import { POR_PAGINA, MAX_PENDIENTES_POR_CASO } from './solicitudes.validacion.js';
 
 const aSolicitud = (s, caso) => ({
@@ -11,14 +12,15 @@ const aSolicitud = (s, caso) => ({
   detalle: s.detalle,
   cantidad: s.cantidad,
   caso: { id: s.casoId, codigo: codigoCaso(caso.numero) },
-  tecnico: s.solicitadoPorNombre, // el nombre de ENTONCES
+  tecnico: s.solicitadoPorNombre,
   fecha: s.creadoEn,
 });
 
 // El Técnico solicita una pieza que todavía no existe en el inventario. Cualquier Técnico, desde
 // cualquier caso ABIERTO, sin exigir ser el propietario. El caso se bloquea: el límite de pendientes se
 // comprueba sin carreras y no se solicita sobre un caso que otra persona acaba de cancelar. empresaId y usuarioId
-// vienen del token.
+// vienen del token. La notificación a los Administradores y Líderes se crea en la MISMA transacción:
+// si algo falla, no queda ni solicitud ni notificación.
 export async function crearSolicitud({ empresaId, usuarioId }, { casoId, nombre, codigo, detalle, cantidad }) {
   return prisma.$transaction(async (tx) => {
     const caso = await casoAbierto(tx, empresaId, casoId);
@@ -35,11 +37,13 @@ export async function crearSolicitud({ empresaId, usuarioId }, { casoId, nombre,
         solicitadoPorNombre: await nombreDe(tx, empresaId, usuarioId),
       },
     });
+
+    await notificarNuevaSolicitud(tx, { empresaId, pieza: nombre, casoNumero: caso.numero });
     return aSolicitud(creada, caso);
   });
 }
 
-// Inventario y Solicitudes: las solicitudes de la empresa, de la más reciente a la más antigua. Solo el
+// Inventario a Solicitudes: las solicitudes de la empresa, de la más reciente a la más antigua. Solo el
 // Administrador y el Técnico Líder (la ruta lo exige). El caso se muestra aunque ya esté cerrado.
 export async function listarSolicitudes({ empresaId }, { pagina }) {
   const where = { empresaId };
@@ -73,8 +77,9 @@ export async function listarDelCaso({ empresaId }, casoId) {
 }
 
 // Eliminar una solicitud: ELIMINACIÓN FÍSICA, sin estados ni historial. NO toca la pieza del inventario ni
-// los materiales del caso: son registros independientes. Funciona aunque el caso ya esté cerrado. La condición
-// incluye empresaId: una solicitud de otra empresa responde 404.
+// los materiales del caso: son registros independientes. Tampoco toca las notificaciones ya enviadas: son
+// el aviso de que la solicitud existió. Funciona aunque el caso ya esté cerrado. La condición incluye empresaId
+// una solicitud de otra empresa responde 404.
 export async function eliminarSolicitud({ empresaId }, id) {
   const { count } = await prisma.solicitudPieza.deleteMany({ where: { id, empresaId } });
   if (count === 0) throw new ErrorNegocio(404, 'Solicitud no encontrada');

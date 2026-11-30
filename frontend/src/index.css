@@ -443,3 +443,16 @@ dialog.dialogo-materiales { width: 860px; max-width: 94vw; border: 1px solid #33
 .pestanas-modulo a { display: inline-block; padding: 8px 16px; border: 1px solid #999; border-bottom: none; background: #f3f3f3; color: inherit; text-decoration: none; }
 .pestanas-modulo a.active { background: #fff; font-weight: 600; box-shadow: inset 0 3px 0 #333; }
 dialog.dialogo-solicitar { width: 480px; max-width: 92vw; border: 1px solid #333; padding: 16px 20px; }
+
+/* Campana de notificaciones, en la cabecera */
+.campana { position: relative; }
+.boton-campana { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid #999; background: #f3f3f3; cursor: pointer; }
+.campana-numero { display: inline-block; min-width: 1.4em; padding: 0 6px; border: 1px solid #333; background: #fff; font-weight: 700; text-align: center; }
+.panel-campana { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; width: 380px; max-width: 92vw; max-height: 70vh; overflow-y: auto; padding: 12px; border: 1px solid #333; background: #fff; }
+.panel-campana-cabecera h2 { margin: 0 0 8px; font-size: 1.1em; }
+.lista-notificaciones { list-style: none; margin: 12px 0; padding: 0; }
+.lista-notificaciones li { border-bottom: 1px solid #ddd; }
+.lista-notificaciones a { display: block; padding: 8px 4px; color: inherit; text-decoration: none; }
+.lista-notificaciones a:hover { background: #eee; }
+.lista-notificaciones small { display: block; color: #555; }
+.lista-notificaciones li.sin-leer { background: #eef3fb; font-weight: 600; }
