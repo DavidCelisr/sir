@@ -437,3 +437,9 @@ dialog.dialogo-materiales { width: 860px; max-width: 94vw; border: 1px solid #33
 .dialogo-materiales input[type="search"] { padding: 6px 8px; }
 .advertencia-stock { display: block; margin-top: 2px; font-weight: 600; color: #8a4b00; }
 .tabla input.cantidad[aria-invalid="true"] { border: 1px solid #b00020; }
+
+/* Pestañas del módulo Inventario y solicitudes de piezas */
+.pestanas-modulo ul { display: flex; gap: 4px; list-style: none; margin: 16px 0; padding: 0; border-bottom: 2px solid #999; }
+.pestanas-modulo a { display: inline-block; padding: 8px 16px; border: 1px solid #999; border-bottom: none; background: #f3f3f3; color: inherit; text-decoration: none; }
+.pestanas-modulo a.active { background: #fff; font-weight: 600; box-shadow: inset 0 3px 0 #333; }
+dialog.dialogo-solicitar { width: 480px; max-width: 92vw; border: 1px solid #333; padding: 16px 20px; }

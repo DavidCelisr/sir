@@ -54,7 +54,7 @@ export async function obtenerGestion({ empresaId, usuarioId, rol }, id) {
       cambiarEstado: abierto, // los tres roles
       cancelar: abierto, // los tres roles
       certificar: abierto && esGestor && esPropietario, // solo el Administrador o Líder que es el propietario
-      notasCertificacion: abierto && esGestor, // el Administrador y el Líder
+      notasCertificacion: abierto, // los tres roles
       editarCliente: abierto && esGestor, // el Administrador y el Líder, con PATCH /api/portal/clientes/:id
     },
   };
