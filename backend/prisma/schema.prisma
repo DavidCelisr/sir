@@ -528,7 +528,7 @@ model SolicitudPieza {
 }
 
 enum TipoNotificacion {
-  NUEVA_SOLICITUD
+  NUEVA_SOLICITUD 
 }
 
 // Notificación interna: una fila POR DESTINATARIO, creada en la misma transacción que la solicitud.
@@ -538,13 +538,13 @@ model Notificacion {
   id         Int              @id @default(autoincrement())
   empresaId  Int
   empresa    Empresa          @relation(fields: [empresaId], references: [id])
-  usuarioId  Int // el destinatario
+  usuarioId  Int              // el destinatario
   usuario    Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   tipo       TipoNotificacion
-  pieza      String // nombre de la pieza solicitada, como texto
-  casoNumero Int // número del caso, como texto (sin vínculo al caso)
+  pieza      String           // nombre de la pieza solicitada, como texto
+  casoNumero Int              // número del caso, como texto (sin vínculo al caso)
   creadaEn   DateTime         @default(now())
-  leidaEn    DateTime? // vacío = sin leer
+  leidaEn    DateTime?        // vacío = sin leer
 
   @@index([usuarioId, creadaEn])
   @@index([empresaId])
