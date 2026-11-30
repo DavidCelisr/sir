@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { useSesion } from '../auth/SesionContext.jsx'
 import PiezaDialogo from '../components/inventario/PiezaDialogo.jsx'
 import { numero } from '../utils/formato.js'
+import PestanasInventario from '../components/PestanasInventario.jsx'
 
 // Inventario: Administrador y Técnico Líder. El listado trae solo código, nombre y
 // unidades. Al seleccionar una pieza se abre una ventana pequeña con Detalles e Historial.
@@ -67,6 +68,8 @@ export default function Inventario() {
   return (
     <section>
       <h1>Inventario</h1>
+
+      <PestanasInventario />
 
       {aviso && <div className="exito" role="status">{aviso}</div>}
 

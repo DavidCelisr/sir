@@ -38,7 +38,7 @@ router.delete('/:id/materiales/:materialId', materiales.quitar);
 
 // las notas internas, el Administrador y el Técnico Líder. La casilla de certificación exige además ser el
 // propietario del caso (el servicio lo comprueba con el caso bloqueado).
-router.post('/:id/notas-certificacion', soloRoles('ADMINISTRADOR', 'TECNICO_LIDER'), notaCertificacion);
+router.post('/:id/notas-certificacion', notaCertificacion); // tres roles escriben notas.
 router.patch('/:id/certificacion', soloRoles('ADMINISTRADOR', 'TECNICO_LIDER'), certificacion);
 
 // Crear casos: solo el Administrador y el Técnico Líder. El Técnico no crea casos.

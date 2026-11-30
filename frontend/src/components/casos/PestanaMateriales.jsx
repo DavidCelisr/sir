@@ -2,26 +2,32 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSesion } from '../../auth/SesionContext.jsx'
 import DialogoConfirmar from '../DialogoConfirmar.jsx'
 import AgregarMaterial from './AgregarMaterial.jsx'
-import { numero, pesos } from '../../utils/formato.js'
+import SolicitarPieza from './SolicitarPieza.jsx'
+import { fechaHora, numero, pesos } from '../../utils/formato.js'
 
-// Materiales del caso: las piezas que se usarán en la reparación. Cada línea conserva el código, el
-// nombre y el precio del momento en que se agregó. Los tres roles las ven y las agregan mientras el
-// caso esté abierto; el Técnico también ve el precio dentro del caso. Agregar NO reserva ni descuenta
-// existencias: el descuento definitivo se hace al cerrar el caso y se vuelve a validar entonces.
+// Materiales del caso: las piezas que se usarán en la reparación. Cada línea conserva el código,
+// el nombre y el precio del momento en que se agregó. Los tres roles las ven y las agregan mientras el caso
+// esté abierto; el Técnico también ve el precio dentro del caso. Agregar NO reserva ni descuenta existencias:
+// el descuento definitivo se hace al cerrar el caso y se vuelve a validar entonces.
+// Aquí también está «Solicitar» (solo el Técnico) y las solicitudes pendientes del caso, en solo lectura.
 //  - puedeEditar: viene de GET /casos/:id/gestion (falso en un caso Cerrado o Cancelado).
 export default function PestanaMateriales({ casoId, puedeEditar }) {
-  const { llamar } = useSesion()
+  const { llamar, usuario } = useSesion()
+  const esTecnico = usuario.rol === 'TECNICO' // solo el Técnico solicita; Administrador y Líder registran la pieza
   const [datos, setDatos] = useState({ materiales: [], total: '0' })
   const [carga, setCarga] = useState('cargando') // 'cargando' | 'listo' | 'error'
-  const [version, setVersion] = useState(0) // sube para volver a pedir la lista
+  const [pendientes, setPendientes] = useState([])
+  const [cargaPendientes, setCargaPendientes] = useState('cargando') // 'cargando' | 'listo' | 'error'
+  const [version, setVersion] = useState(0) // sube para volver a pedir las listas
   const [agregarAbierto, setAgregarAbierto] = useState(false)
+  const [solicitarAbierto, setSolicitarAbierto] = useState(false)
   const [quitando, setQuitando] = useState(null) // la línea que se va a quitar
   const [errorQuitar, setErrorQuitar] = useState('')
   const [procesando, setProcesando] = useState(false)
   const [aviso, setAviso] = useState('')
 
-  // La lista se pide al abrir el caso y cada vez que cambia. En las recargas no se vuelve a mostrar «Cargando», y si
-  // la recarga falla se conserva lo que ya estaba en pantalla.
+  // Los materiales y las solicitudes pendientes se piden al abrir el caso y cada vez que cambian. En las recargas no
+  // se vuelve a mostrar «Cargando», y si la recarga falla se conserva lo que ya estaba en pantalla.
   useEffect(() => {
     let activo = true // evita actualizar el estado si la pantalla ya se cerró
     llamar(`/api/portal/casos/${casoId}/materiales`)
@@ -31,6 +37,14 @@ export default function PestanaMateriales({ casoId, puedeEditar }) {
         setCarga('listo')
       })
       .catch(() => { if (activo) setCarga((previo) => (previo === 'listo' ? previo : 'error')) })
+
+    llamar(`/api/portal/solicitudes-piezas/caso/${casoId}`)
+      .then((respuesta) => {
+        if (!activo) return
+        setPendientes(respuesta.solicitudes)
+        setCargaPendientes('listo')
+      })
+      .catch(() => { if (activo) setCargaPendientes((previo) => (previo === 'listo' ? previo : 'error')) })
     return () => { activo = false }
   }, [llamar, casoId, version])
 
@@ -67,6 +81,12 @@ export default function PestanaMateriales({ casoId, puedeEditar }) {
     }
   }
 
+  function alSolicitar(mensaje) {
+    setSolicitarAbierto(false)
+    setAviso(mensaje)
+    recargar()
+  }
+
   const { materiales } = datos
 
   return (
@@ -75,11 +95,17 @@ export default function PestanaMateriales({ casoId, puedeEditar }) {
         {puedeEditar && (
           <button type="button" onClick={() => { setAviso(''); setAgregarAbierto(true) }}>Agregar material</button>
         )}
+        {/* Solo el Técnico solicita, y solo en casos abiertos */}
+        {puedeEditar && esTecnico && (
+          <button type="button" onClick={() => { setAviso(''); setSolicitarAbierto(true) }}>Solicitar</button>
+        )}
         <button type="button" onClick={recargar}>Actualizar</button>
       </div>
       <p><small>
         Agregar un material no reserva ni descuenta existencias: el inventario se descuenta al cerrar el caso, y si
         entonces no alcanza, el cierre no se completa.
+        {puedeEditar && esTecnico && ' Si la pieza que necesita no está en el inventario, use «Solicitar».'}
+        {puedeEditar && !esTecnico && ' Si falta una pieza, regístrela directamente en Inventario.'}
         {!puedeEditar && ' Un caso cerrado o cancelado no admite cambios en los materiales.'}
       </small></p>
 
@@ -152,8 +178,55 @@ export default function PestanaMateriales({ casoId, puedeEditar }) {
         </>
       )}
 
+      {/* Solicitudes pendientes de este caso: solo lectura. Las eliminan los encargados cuando las atienden. */}
+      <h3>Solicitudes de piezas pendientes</h3>
+      {cargaPendientes === 'cargando' && <p>Cargando solicitudes…</p>}
+      {cargaPendientes === 'error' && (
+        <div className="alerta" role="alert">
+          No se pudieron cargar las solicitudes. <button type="button" onClick={recargar}>Reintentar</button>
+        </div>
+      )}
+      {cargaPendientes === 'listo' && pendientes.length === 0 && <p>No hay solicitudes pendientes en este caso.</p>}
+      {cargaPendientes === 'listo' && pendientes.length > 0 && (
+        <>
+          <div className="tabla-contenedor">
+            <table className="tabla">
+              <thead>
+                <tr>
+                  <th>Pieza</th>
+                  <th>Código</th>
+                  <th>Detalle</th>
+                  <th className="num">Cantidad</th>
+                  <th>Solicitada por</th>
+                  <th>Fecha y hora</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendientes.map((s) => (
+                  <tr key={s.id}>
+                    <td>{s.nombre}</td>
+                    <td>{s.codigo ?? '—'}</td>
+                    <td className="texto-libre">{s.detalle ?? '—'}</td>
+                    <td className="num">{numero(s.cantidad)}</td>
+                    <td>{s.tecnico}</td>
+                    <td>{fechaHora(s.fecha)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p><small>
+            Cuando los encargados registren la pieza en el inventario, lo avisarán en las Notas del caso y podrá
+            agregarla desde «Agregar material». La solicitud desaparece de esta lista cuando la eliminan.
+          </small></p>
+        </>
+      )}
+
       <AgregarMaterial abierto={agregarAbierto} casoId={casoId} enElCaso={enElCaso}
         onCerrar={() => setAgregarAbierto(false)} onAgregado={recargar} />
+
+      <SolicitarPieza abierto={solicitarAbierto} casoId={casoId}
+        onCerrar={() => setSolicitarAbierto(false)} onCreada={alSolicitar} />
 
       <DialogoConfirmar
         abierto={quitando !== null}

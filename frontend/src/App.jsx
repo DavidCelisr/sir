@@ -22,6 +22,7 @@ import SedeEditar from './pages/SedeEditar.jsx'
 import CasoNuevo from './pages/CasoNuevo.jsx'
 import CasoEnPestana from './pages/CasoEnPestana.jsx'
 import CasoDesdeCotizacion from './pages/CasoDesdeCotizacion.jsx'
+import SolicitudesPiezas from './pages/SolicitudesPiezas.jsx'
 
 // Mapa de pantallas: cada URL muestra una pantalla del documento de definición.
 export default function App() {
@@ -49,6 +50,8 @@ export default function App() {
         {/* Módulos del panel lateral. Inventario: Administrador y Técnico Líder */}
         <Route path="/inventario" element={<RutaRol roles={ADMIN_Y_LIDER}><Inventario /></RutaRol>} />
         <Route path="/inventario/nueva" element={<RutaRol roles={ADMIN_Y_LIDER}><PiezaNueva /></RutaRol>} />
+        {/* Inventario a Solicitudes: Administrador y Técnico Líder */}
+        <Route path="/inventario/solicitudes" element={<RutaRol roles={ADMIN_Y_LIDER}><SolicitudesPiezas /></RutaRol>} />
         {/* Cotizaciones: Administrador y Técnico Líder */}
         <Route path="/cotizaciones" element={<RutaRol roles={ADMIN_Y_LIDER}><Cotizaciones /></RutaRol>} />
         <Route path="/cotizaciones/nueva" element={<RutaRol roles={ADMIN_Y_LIDER}><CotizacionNueva /></RutaRol>} />

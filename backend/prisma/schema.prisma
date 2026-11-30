@@ -78,6 +78,7 @@ model Empresa {
   eventosCaso         EventoCaso[]
   notasCaso           NotaCaso[]
   materialesCaso      MaterialCaso[]
+  solicitudesPieza    SolicitudPieza[]
 
   @@unique([tipoIdentificacion, numeroIdentificacion])
 }
@@ -136,6 +137,7 @@ model Usuario {
   eventosPropietarioNuevo    EventoCaso[]         @relation("EventoPropietarioNuevo")
   notasCaso                  NotaCaso[]           @relation("AutorNota")
   materialesAgregados        MaterialCaso[]       @relation("AgregadoPorMaterial")
+  solicitudesPieza           SolicitudPieza[]     @relation("SolicitanteDePieza")
 
   @@index([empresaId])
 }
@@ -400,9 +402,10 @@ model Caso {
   certificadoEn        DateTime?
   certificadoPorNombre String? // nombre TAL COMO ERA al certificar
 
-  notas      NotaCaso[]
-  materiales MaterialCaso[]
-  eventos    EventoCaso[]
+  notas       NotaCaso[]
+  materiales  MaterialCaso[]
+  eventos     EventoCaso[]
+  solicitudes SolicitudPieza[]
 
   @@unique([empresaId, numero])
   @@index([empresaId, estado])
@@ -496,4 +499,28 @@ model MaterialCaso {
   @@index([casoId])
   @@index([piezaId])
   @@index([empresaId])
+}
+
+// Solicitud de pieza: un aviso de trabajo del Técnico al Administrador y al Técnico Líder sobre una
+// pieza que NO existe todavía en el inventario. No se vincula a ninguna pieza, no tiene estados y se ELIMINA de
+// verdad cuando se atiende. Eliminarla no toca el inventario ni los materiales del caso.
+model SolicitudPieza {
+  id        Int     @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+  casoId    Int
+  caso      Caso    @relation(fields: [casoId], references: [id], onDelete: Restrict)
+
+  nombre   String // nombre de la pieza que se necesita
+  codigo   String? // opcional
+  detalle  String? // opcional: medidas, dimensiones u otras características
+  cantidad Int
+
+  solicitadoPorId     Int
+  solicitadoPor       Usuario  @relation("SolicitanteDePieza", fields: [solicitadoPorId], references: [id], onDelete: Restrict)
+  solicitadoPorNombre String // nombre TAL COMO ERA al solicitar
+  creadoEn            DateTime @default(now())
+
+  @@index([empresaId, creadoEn])
+  @@index([casoId])
 }

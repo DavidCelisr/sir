@@ -230,15 +230,13 @@ function DetalleCaso({ id }) {
     </>
   )
 
-  // Subpestaña «Notas» del Feed: comunicaciones internas (por ejemplo, avisar que una pieza solicitada ya fue
-  // registrada en el inventario). Las leen los tres roles; las escriben el Administrador y el Técnico Líder.
+  // Subpestaña «Notas» del Feed: comunicaciones internas entre los usuarios (por ejemplo, avisar que una pieza
+  // solicitada ya fue registrada en el inventario). Las leen y las escriben los TRES roles.
   const notas = (
     <ListaNotas casoId={c.id} ruta="notas-certificacion" entradas={gestion?.notasCertificacion ?? []}
       puedeAgregar={permisos.notasCertificacion} idCampo="texto-nota-interna" etiqueta="Agregar una nota"
       vacio={cargaGestion === 'cargando' ? 'Cargando…' : 'Todavía no hay notas en este caso.'}
-      sinPermiso={terminado
-        ? 'Un caso cerrado o cancelado no admite nuevas notas.'
-        : 'Solo el Administrador y el Técnico Líder escriben notas.'}
+      sinPermiso={terminado ? 'Un caso cerrado o cancelado no admite nuevas notas.' : null}
       onAgregada={recargar} />
   )
 
