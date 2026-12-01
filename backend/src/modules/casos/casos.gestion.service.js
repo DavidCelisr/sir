@@ -3,6 +3,7 @@ import { ErrorNegocio } from '../../lib/errores.js';
 import { enviarCorreo } from '../../lib/correo.js';
 import { nombreDeEmpresa } from '../../lib/empresa.js';
 import { ESTADOS_TERMINALES, codigoCaso } from '../../lib/casos.js';
+import { codigoFactura } from '../../lib/facturas.js';
 
 const MAX_NOTAS = 200; // entradas por tipo y caso
 const GESTORES = ['ADMINISTRADOR', 'TECNICO_LIDER'];
@@ -45,8 +46,14 @@ export async function obtenerGestion({ empresaId, usuarioId, rol }, id) {
   const esGestor = GESTORES.includes(rol);
   const esPropietario = caso.propietarioId === usuarioId;
 
+  // Solo el Administrador ve la factura de un caso cerrado: el módulo financiero es suyo
+  const factura = rol === 'ADMINISTRADOR' && caso.estado === 'CERRADO'
+    ? await prisma.factura.findFirst({ where: { casoId: id, empresaId }, select: { id: true, numero: true } })
+    : null;
+
   return {
     certificacion: { certificado: caso.certificado, fecha: caso.certificadoEn, por: caso.certificadoPorNombre },
+    factura: factura ? { id: factura.id, codigo: codigoFactura(factura.numero) } : null,
     realizado: notas.filter((n) => n.tipo === 'REALIZADO').map(aNota),
     notasCertificacion: notas.filter((n) => n.tipo === 'CERTIFICACION').map(aNota),
     permisos: {
