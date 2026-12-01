@@ -16,6 +16,7 @@ import rutasSedes from './modules/sedes/sedes.routes.js';
 import rutasCasos from './modules/casos/casos.routes.js';
 import rutasSolicitudes from './modules/solicitudes/solicitudes.routes.js';
 import rutasNotificaciones from './modules/notificaciones/notificaciones.routes.js';
+import rutasConsulta from './modules/consulta/consulta.routes.js';
 
 const app = express();
 app.use(express.json());
@@ -26,6 +27,7 @@ app.post('/api/superadmin/login', login); // el token nace aquí
 app.use('/api/registro', rutasRegistro); // la empresa se registra con el token del enlace
 app.use('/api/auth', rutasAuth); // login de usuarios de empresa
 app.use('/api/auth/recuperar', rutasRecuperacion); // recuperación de contraseña con OTP
+app.use('/api/consulta', rutasConsulta);
 
 // --- RUTAS PROTEGIDAS (con token) ---
 // Superadministrador: token válido y de tipo "superadmin"

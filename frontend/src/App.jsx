@@ -23,6 +23,7 @@ import CasoNuevo from './pages/CasoNuevo.jsx'
 import CasoEnPestana from './pages/CasoEnPestana.jsx'
 import CasoDesdeCotizacion from './pages/CasoDesdeCotizacion.jsx'
 import SolicitudesPiezas from './pages/SolicitudesPiezas.jsx'
+import ConsultaPublica from './pages/ConsultaPublica.jsx'
 
 // Mapa de pantallas: cada URL muestra una pantalla del documento de definición.
 export default function App() {
@@ -34,8 +35,10 @@ export default function App() {
       {/* Pantalla 2: portal de ingreso (la bienvenida por correo apunta a /portal) */}
       <Route path="/portal" element={<Portal />} />
 
-      {/* Provisional: el documento no define una página de inicio.
-          Como el sistema es cerrado, la raíz lleva al portal. */}
+      {/* Consulta pública del caso: sin sesión, fuera del portal */}
+      <Route path="/consulta/:token" element={<ConsultaPublica />} />
+
+      {/* la raíz lleva al portal. */}
       <Route path="/" element={<Navigate to="/portal" replace />} />
 
       {/* Todo lo que está aquí dentro exige sesión y usa la cabecera.
