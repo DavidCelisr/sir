@@ -24,6 +24,9 @@ import CasoEnPestana from './pages/CasoEnPestana.jsx'
 import CasoDesdeCotizacion from './pages/CasoDesdeCotizacion.jsx'
 import SolicitudesPiezas from './pages/SolicitudesPiezas.jsx'
 import ConsultaPublica from './pages/ConsultaPublica.jsx'
+import Facturas from './pages/Facturas.jsx'
+import FacturaDetalle from './pages/FacturaDetalle.jsx'
+import MetricasFacturacion from './pages/MetricasFacturacion.jsx'
 
 // Mapa de pantallas: cada URL muestra una pantalla del documento de definición.
 export default function App() {
@@ -59,6 +62,10 @@ export default function App() {
         <Route path="/cotizaciones" element={<RutaRol roles={ADMIN_Y_LIDER}><Cotizaciones /></RutaRol>} />
         <Route path="/cotizaciones/nueva" element={<RutaRol roles={ADMIN_Y_LIDER}><CotizacionNueva /></RutaRol>} />
         <Route path="/cotizaciones/:id" element={<RutaRol roles={ADMIN_Y_LIDER}><CotizacionDetalle /></RutaRol>} />
+        {/* Facturación (facturas y métricas): solo el Administrador */}
+        <Route path="/facturacion" element={<RutaRol roles={SOLO_ADMINISTRADOR}><Facturas /></RutaRol>} />
+        <Route path="/facturacion/metricas" element={<RutaRol roles={SOLO_ADMINISTRADOR}><MetricasFacturacion /></RutaRol>} />
+        <Route path="/facturacion/:id" element={<RutaRol roles={SOLO_ADMINISTRADOR}><FacturaDetalle /></RutaRol>} />
         {/* Sedes: solo el Administrador */}
         <Route path="/sedes" element={<RutaRol roles={SOLO_ADMINISTRADOR}><Sedes /></RutaRol>} />
         <Route path="/sedes/nueva" element={<RutaRol roles={SOLO_ADMINISTRADOR}><SedeNueva /></RutaRol>} />
