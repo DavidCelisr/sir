@@ -17,6 +17,7 @@ import rutasCasos from './modules/casos/casos.routes.js';
 import rutasSolicitudes from './modules/solicitudes/solicitudes.routes.js';
 import rutasNotificaciones from './modules/notificaciones/notificaciones.routes.js';
 import rutasConsulta from './modules/consulta/consulta.routes.js';
+import rutasFacturas from './modules/facturas/facturas.routes.js';
 
 const app = express();
 app.use(express.json());
@@ -41,6 +42,7 @@ rutasPortal.use('/clientes', rutasClientes);
 rutasPortal.use('/cotizaciones', rutasCotizaciones);
 rutasPortal.use('/sedes', rutasSedes);
 rutasPortal.use('/casos', rutasCasos);
+rutasPortal.use('/facturas', rutasFacturas);
 rutasPortal.use('/solicitudes-piezas', rutasSolicitudes);
 rutasPortal.use('/notificaciones', rutasNotificaciones);
 rutasPortal.use('/sesion', rutasSesion);
