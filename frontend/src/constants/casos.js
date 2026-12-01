@@ -1,3 +1,4 @@
+import { pesos } from '../utils/formato.js'
 // Estados del caso. Un caso «abierto» es cualquiera que no esté Cerrado ni Cancelado.
 export const ESTADOS_CASO = [
   { valor: 'NUEVO', etiqueta: 'Nuevo' },
@@ -40,4 +41,13 @@ export function avisoDeCancelacion(respuesta) {
     FALLIDO: ' No se pudo enviar el aviso al cliente.',
   }[respuesta.avisoCliente] ?? ''
   return `El caso fue cancelado.${aviso}`
+}
+// Mensaje tras cerrar un caso: la factura y qué pasó con el correo al cliente
+export function avisoDeCierre(respuesta) {
+  const aviso = {
+    ENVIADO: ' Se avisó al cliente que su equipo está listo para recoger, con el detalle de la factura.',
+    SIN_CORREO: ' El cliente no tiene correo registrado: no se le pudo avisar.',
+    FALLIDO: ' No se pudo enviar el aviso al cliente, pero el caso quedó cerrado.',
+  }[respuesta.avisoCliente] ?? ''
+  return `El caso fue cerrado. Factura ${respuesta.factura.codigo} por ${pesos(respuesta.factura.total)}.${aviso}`
 }

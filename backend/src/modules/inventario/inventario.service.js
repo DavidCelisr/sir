@@ -107,6 +107,8 @@ export async function listarHistorial({ empresaId }, id, { pagina }) {
       cantidad: m.cantidad,
       unidadesAntes: m.unidadesAntes,
       unidadesDespues: m.unidadesDespues,
+      casoNumero: m.casoNumero, // solo en CIERRE_CASO
+      facturaNumero: m.facturaNumero,
       precioAntes: m.precioAntes?.toString() ?? null,
       precioDespues: m.precioDespues?.toString() ?? null,
       usuario: m.usuarioNombre, // el nombre de entonces, no el actual

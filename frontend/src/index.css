@@ -456,3 +456,7 @@ dialog.dialogo-solicitar { width: 480px; max-width: 92vw; border: 1px solid #333
 .lista-notificaciones a:hover { background: #eee; }
 .lista-notificaciones small { display: block; color: #555; }
 .lista-notificaciones li.sin-leer { background: #eef3fb; font-weight: 600; }
+
+/* Cierre del caso */
+dialog.dialogo-cierre { width: 720px; max-width: 94vw; border: 1px solid #333; padding: 16px 20px; }
+.dialogo-cierre tfoot th, .dialogo-cierre tfoot td { border-top: 1px solid #999; }

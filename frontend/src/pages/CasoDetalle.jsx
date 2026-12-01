@@ -10,9 +10,11 @@ import PestanaMateriales from '../components/casos/PestanaMateriales.jsx'
 import SeccionCertificacion from '../components/casos/SeccionCertificacion.jsx'
 import SeccionCliente from '../components/casos/SeccionCliente.jsx'
 import SeccionDetalles from '../components/casos/SeccionDetalles.jsx'
-import { ESTADOS_TERMINALES, ETIQUETA_ESTADO, ETIQUETA_ORIGEN, avisoDeCancelacion } from '../constants/casos.js'
+import { ESTADOS_TERMINALES, ETIQUETA_ESTADO, ETIQUETA_ORIGEN, avisoDeCancelacion, avisoDeCierre } from '../constants/casos.js'
 import { usePestanasCasos } from '../pestanas/PestanasCasos.jsx'
 import { fechaHora } from '../utils/formato.js'
+import SeccionServicios from '../components/casos/SeccionServicios.jsx'
+import ModalCierre from '../components/casos/ModalCierre.jsx'
 
 // Mientras la gestión no cargue (o falle), ninguna acción queda habilitada: la pantalla nunca adivina permisos
 const SIN_PERMISOS = {
@@ -77,6 +79,7 @@ function DetalleCaso({ id }) {
   const [version, setVersion] = useState(0) // sube para volver a pedir el caso, el Feed y la gestión
   const [dialogoPropietario, setDialogoPropietario] = useState(false)
   const [dialogoCancelar, setDialogoCancelar] = useState(false)
+  const [dialogoCierre, setDialogoCierre] = useState(false)
 
   // El aviso viaja en el estado de la navegación, que sobrevive a una recarga:
   // una vez leído se borra, para que no reaparezca al pulsar F5.
@@ -151,6 +154,11 @@ function DetalleCaso({ id }) {
   function alCancelar(respuesta) {
     setDialogoCancelar(false)
     recargar(avisoDeCancelacion(respuesta))
+  }
+
+  function alCerrar(respuesta) {
+    setDialogoCierre(false)
+    recargar(avisoDeCierre(respuesta))
   }
 
   if (carga === 'cargando') return <section><p>Cargando caso…</p></section>
@@ -255,8 +263,9 @@ function DetalleCaso({ id }) {
       {aviso && <div className="exito" role="status">{aviso}</div>}
 
       {/* Barra de estados: el cambio es manual y se confirma con «Marcar status completado» */}
-      <BarraEstados casoId={c.id} estado={c.estado} puedeCambiar={permisos.cambiarEstado}
-        onCambiado={() => recargar('El estado del caso fue actualizado.')} />
+      <BarraEstados casoId={c.id} estado={c.estado} puedeCambiar={permisos.cambiarEstado} puedeCerrar={permisos.cerrar}
+        onCambiado={() => recargar('El estado del caso fue actualizado.')}
+        onPedirCierre={() => { setAviso(''); setDialogoCierre(true) }} />
 
       {cargaGestion === 'error' && (
         <div className="alerta" role="alert">
@@ -317,7 +326,16 @@ function DetalleCaso({ id }) {
       {/* Las tres pestañas del caso: Detalles, Materiales y Feed (con Notas) */}
       <Pestanas etiqueta="Secciones del caso" idBase="caso" pestanas={[
         { clave: 'detalles', titulo: 'Detalles', contenido: detalles },
-        { clave: 'materiales', titulo: 'Materiales', contenido: <PestanaMateriales casoId={c.id} puedeEditar={permisos.editar} onCambio={recargar} /> },
+        {
+          clave: 'materiales', titulo: 'Materiales',
+          contenido: (
+            <>
+              <PestanaMateriales casoId={c.id} puedeEditar={permisos.editar} onCambio={recargar} />
+              {/* Servicios: se cobran en la factura junto con los materiales */}
+              <SeccionServicios casoId={c.id} puedeGestionar={permisos.servicios} terminado={terminado} />
+            </>
+          ),
+        },
         { clave: 'feed', titulo: 'Feed', contenido: feed },
       ]} />
 
@@ -329,6 +347,8 @@ function DetalleCaso({ id }) {
         abierto={dialogoCancelar} casoId={c.id} clienteTieneCorreo={Boolean(c.cliente.correo)}
         onCerrar={() => setDialogoCancelar(false)} onCancelado={alCancelar}
       />
+      <ModalCierre abierto={dialogoCierre} casoId={c.id}
+        onCerrar={() => setDialogoCierre(false)} onCerrado={alCerrar} />
     </section>
   )
 }

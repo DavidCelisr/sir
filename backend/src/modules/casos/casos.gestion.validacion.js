@@ -11,7 +11,7 @@ export const ESTADOS_CAMBIABLES = ['NUEVO', 'REVISION', 'PENDIENTE', 'EN_REPARAC
 export function validarEstado(body = {}) {
   const errores = [];
   const estado = body.estado;
-  if (estado === 'CERRADO') errores.push('El cierre del caso se habilitará junto con la facturación; por ahora no se puede cerrar');
+  if (estado === 'CERRADO') errores.push('Para cerrar un caso use el cierre («Cerrado / Atendido»), que genera la factura');
   else if (estado === 'CANCELADO') errores.push('Para cancelar un caso use la cancelación, que pide el motivo');
   else if (!ESTADOS_CAMBIABLES.includes(estado)) errores.push('estado no es un estado válido');
   return { errores, datos: { estado } };

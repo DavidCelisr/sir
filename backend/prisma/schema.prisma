@@ -80,6 +80,9 @@ model Empresa {
   materialesCaso      MaterialCaso[]
   solicitudesPieza    SolicitudPieza[]
   notificaciones      Notificacion[]
+  serviciosCaso       ServicioCaso[]
+  contadorFactura     ContadorFactura?
+  facturas            Factura[]
 
   @@unique([tipoIdentificacion, numeroIdentificacion])
 }
@@ -140,6 +143,8 @@ model Usuario {
   materialesAgregados        MaterialCaso[]       @relation("AgregadoPorMaterial")
   solicitudesPieza           SolicitudPieza[]     @relation("SolicitanteDePieza")
   notificaciones             Notificacion[]
+  serviciosAgregados         ServicioCaso[]       @relation("AgregadoPorServicio")
+  facturasEmitidas           Factura[]            @relation("EmitidaPor")
 
   @@index([empresaId])
 }
@@ -166,6 +171,7 @@ enum TipoMovimientoPieza {
   ALTA // la pieza se crea con unas existencias y un precio iniciales
   AJUSTE // suma o resta manual de existencias (cantidad con signo)
   CAMBIO_PRECIO // cambio del precio unitario
+  CIERRE_CASO // descuento al cerrar un caso
 }
 
 // Pieza del inventario
@@ -184,6 +190,7 @@ model Pieza {
   movimientos      MovimientoPieza[]
   lineasCotizacion CotizacionLinea[]
   materialesCaso   MaterialCaso[]
+  lineasFactura    FacturaLinea[]
 
   @@index([empresaId])
 }
@@ -204,6 +211,8 @@ model MovimientoPieza {
   usuarioId       Int?
   usuario         Usuario?            @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
   usuarioNombre   String // nombre de quien actuó TAL COMO ERA en ese momento, mas que todo registro
+  casoNumero      Int? // solo en CIERRE_CASO: número del caso, como texto de entonces (sin vínculo al caso)
+  facturaNumero   Int? // solo en CIERRE_CASO: número de la factura, como texto de entonces
   creadoEn        DateTime            @default(now())
 
   @@index([piezaId, creadoEn])
@@ -229,6 +238,7 @@ model Cliente {
 
   cotizaciones Cotizacion[]
   casos        Caso[]
+  facturas     Factura[]
 
   // Un cliente es único por empresa; el mismo documento puede existir en empresas distintas
   @@unique([empresaId, tipoDocumento, numeroDocumento])
@@ -408,6 +418,8 @@ model Caso {
   materiales  MaterialCaso[]
   eventos     EventoCaso[]
   solicitudes SolicitudPieza[]
+  servicios   ServicioCaso[]
+  factura     Factura?
 
   @@unique([empresaId, numero])
   @@index([empresaId, estado])
@@ -548,4 +560,100 @@ model Notificacion {
 
   @@index([usuarioId, creadaEn])
   @@index([empresaId])
+}
+
+// Servicios del caso: servicio básico o especializado, con descripción y valor digitados, como en la
+// cotización. Se cobran en la factura. Los de una cotización se copian al crear el caso.
+model ServicioCaso {
+  id                Int                 @id @default(autoincrement())
+  empresaId         Int
+  empresa           Empresa             @relation(fields: [empresaId], references: [id])
+  casoId            Int
+  caso              Caso                @relation(fields: [casoId], references: [id], onDelete: Restrict)
+  tipo              TipoLineaCotizacion // solo SERVICIO_BASICO o SERVICIO_ESPECIALIZADO (CHECK en la migración)
+  descripcion       String
+  valor             Decimal             @db.Decimal(12, 2)
+  deCotizacion      Boolean             @default(false)
+  agregadoPorId     Int
+  agregadoPor       Usuario             @relation("AgregadoPorServicio", fields: [agregadoPorId], references: [id], onDelete: Restrict)
+  agregadoPorNombre String // nombre TAL COMO ERA al agregarlo
+  creadoEn          DateTime            @default(now())
+
+  @@index([casoId])
+  @@index([empresaId])
+}
+
+// Contador de la numeración de facturas: una fila por empresa
+model ContadorFactura {
+  empresaId Int     @id
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+  ultimo    Int     @default(0)
+}
+
+// Factura: se genera al cerrar el caso, es inmutable (disparador de PostgreSQL) y guarda
+// una FOTOGRAFÍA de empresa, cliente, sede y líneas. Una por caso. Sin PDF ni estados de pago.
+model Factura {
+  id         Int     @id @default(autoincrement())
+  empresaId  Int
+  empresa    Empresa @relation(fields: [empresaId], references: [id])
+  numero     Int // secuencial por empresa; se muestra como FAC-000123
+  casoId     Int     @unique
+  caso       Caso    @relation(fields: [casoId], references: [id], onDelete: Restrict)
+  casoNumero Int // número del caso, como texto de entonces
+
+  empresaNombre               String
+  empresaTipoAfiliacion       String // PERSONA_NATURAL o PERSONA_JURIDICA, de entonces
+  empresaTipoIdentificacion   TipoDocumento // identificación de la empresa, de entonces
+  empresaNumeroIdentificacion String
+  empresaDigitoVerificacion   String?
+
+  clienteId              Int
+  cliente                Cliente       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  clienteTipoDocumento   TipoDocumento
+  clienteNumeroDocumento String
+  clienteNombre          String
+  clienteCorreo          String?
+  clienteTelefono        String?
+  clienteDepartamento    String?
+  clienteCiudad          String?
+  clienteDireccion       String?
+
+  sedeNombre       String
+  sedeDireccion    String?
+  sedeDepartamento String
+  sedeCiudad       String
+
+  subtotal      Decimal @db.Decimal(18, 2) // sin IVA
+  ivaPorcentaje Decimal @db.Decimal(5, 2) // 19 (jurídica) o 0 (natural)
+  iva           Decimal @db.Decimal(18, 2)
+  total         Decimal @db.Decimal(18, 2)
+
+  emitidaPorId     Int
+  emitidaPor       Usuario  @relation("EmitidaPor", fields: [emitidaPorId], references: [id], onDelete: Restrict)
+  emitidaPorNombre String
+  emitidaEn        DateTime @default(now())
+
+  lineas FacturaLinea[]
+
+  @@unique([empresaId, numero])
+  @@index([empresaId, emitidaEn])
+  @@index([clienteId])
+}
+
+model FacturaLinea {
+  id             Int                 @id @default(autoincrement())
+  facturaId      Int
+  factura        Factura             @relation(fields: [facturaId], references: [id], onDelete: Restrict)
+  orden          Int
+  tipo           TipoLineaCotizacion // PIEZA, SERVICIO_BASICO o SERVICIO_ESPECIALIZADO
+  piezaId        Int?
+  pieza          Pieza?              @relation(fields: [piezaId], references: [id], onDelete: Restrict)
+  codigo         String?
+  descripcion    String
+  cantidad       Int
+  precioUnitario Decimal             @db.Decimal(12, 2)
+  subtotal       Decimal             @db.Decimal(18, 2)
+
+  @@index([facturaId])
+  @@index([piezaId])
 }
