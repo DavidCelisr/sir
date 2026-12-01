@@ -460,3 +460,12 @@ dialog.dialogo-solicitar { width: 480px; max-width: 92vw; border: 1px solid #333
 /* Cierre del caso */
 dialog.dialogo-cierre { width: 720px; max-width: 94vw; border: 1px solid #333; padding: 16px 20px; }
 .dialogo-cierre tfoot th, .dialogo-cierre tfoot td { border-top: 1px solid #999; }
+
+/* Consulta pública del caso: sencilla y pensada para el celular */
+main.consulta { max-width: 560px; margin: 0 auto; padding: 24px 16px; }
+.consulta h1 { font-size: 1.4em; margin: 0 0 8px; }
+.consulta-empresa { margin: 0 0 20px; color: #444; }
+.consulta-estado { margin: 0 0 20px; padding: 16px; border: 2px solid #333; }
+.consulta-estado h2 { margin: 0 0 4px; font-size: 0.95em; font-weight: 600; color: #444; }
+.consulta-etiqueta { margin: 0 0 8px; font-size: 1.6em; font-weight: 700; }
+.consulta button { min-height: 44px; padding: 8px 20px; }
