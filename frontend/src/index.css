@@ -469,3 +469,17 @@ main.consulta { max-width: 560px; margin: 0 auto; padding: 24px 16px; }
 .consulta-estado h2 { margin: 0 0 4px; font-size: 0.95em; font-weight: 600; color: #444; }
 .consulta-etiqueta { margin: 0 0 8px; font-size: 1.6em; font-weight: 700; }
 .consulta button { min-height: 44px; padding: 8px 20px; }
+
+/* Facturación */
+.selector-periodo { margin: 16px 0; }
+.selector-periodo form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.selector-periodo label { display: block; font-size: 0.85em; margin-bottom: 2px; }
+.selector-periodo input[type="date"] { padding: 6px 8px; }
+.selector-periodo input[aria-invalid="true"] { border: 1px solid #b00020; }
+.selector-periodo .error { flex: 0 0 100%; margin: 0; }
+.atajos-periodo { display: flex; flex-wrap: wrap; gap: 8px; }
+.resumen-periodo { margin: 12px 0; }
+.documento-factura h2 { font-size: 1.05em; margin: 20px 0 8px; }
+.aviso-factura { margin: 16px 0; padding: 8px 12px; border: 1px solid #333; font-weight: 600; }
+.nota-metrica { color: #555; font-size: 0.9em; }
+@media print { .aviso-factura { break-inside: avoid; } }

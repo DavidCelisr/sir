@@ -290,6 +290,13 @@ function DetalleCaso({ id }) {
           {ETIQUETA_ORIGEN[c.origen] ?? c.origen}
           {c.cotizacion && <> · <Link to={`/cotizaciones/${c.cotizacion.id}`}>{c.cotizacion.codigo}</Link></>}
         </dd>
+        {/* Solo el Administrador la recibe: para los demás roles llega null y no se dibuja nada */}
+        {gestion?.factura && (
+          <>
+            <dt>Factura</dt>
+            <dd><Link to={`/facturacion/${gestion.factura.id}`}>Ver factura {gestion.factura.codigo}</Link></dd>
+          </>
+        )}
         <dt>Propietario</dt>
         <dd>
           <span className="propietario-actual">{c.propietario}</span>
