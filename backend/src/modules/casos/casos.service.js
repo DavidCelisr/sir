@@ -7,6 +7,7 @@ import { nombreDeEmpresa } from '../../lib/empresa.js';
 import { ESTADOS_TERMINALES, MAX_NUMERO_CASO, codigoCaso } from '../../lib/casos.js';
 import { codigoCotizacion } from '../cotizaciones/cotizaciones.texto.js';
 import { POR_PAGINA } from './casos.validacion.js';
+import { copiarServiciosDeCotizacion } from './casos.servicios.service.js';
 
 const { Prisma } = prismaClient;
 
@@ -330,10 +331,15 @@ export async function crearCasoDesdeCotizacion({ empresaId, usuarioId, rol }, { 
       const cliente = await tx.cliente.findFirst({ where: { id: cotizacion.clienteId, empresaId } });
       if (!cliente) throw new ErrorNegocio(404, 'Cliente no encontrado');
 
-      return insertarCaso(tx, {
+      const creado = await insertarCaso(tx, {
         empresaId, usuarioId, origen: 'COTIZACION', cotizacionId, cliente, sede,
         diagnostico: cotizacion.diagnostico, serial, propietario: null,
       });
+      // Los servicios de la cotización pasan al caso; las piezas no
+      await copiarServiciosDeCotizacion(tx, {
+        empresaId, casoId: creado.id, cotizacionId, usuarioId, actorNombre: creado.creadoPorNombre,
+      });
+      return creado;
     });
   } catch (error) {
     // Dos creaciones simultáneas desde la misma cotización: el índice único parcial dejó pasar solo a una

@@ -16,6 +16,13 @@ function describir(m) {
     }
     case 'CAMBIO_PRECIO':
       return `Cambio de ${precio}: de ${pesos(m.precioAntes)} a ${pesos(m.precioDespues)}`
+    case 'CIERRE_CASO': {
+      // El descuento al cerrar un caso. El caso y la factura vienen como número de entonces.
+      const caso = m.casoNumero ? String(m.casoNumero).padStart(8, '0') : null
+      const factura = m.facturaNumero ? `FAC-${String(m.facturaNumero).padStart(6, '0')}` : null
+      const origen = [caso && `caso ${caso}`, factura].filter(Boolean).join(' · ')
+      return `Cierre de caso${origen ? ` (${origen})` : ''}: \u2212${numero(Math.abs(m.cantidad))} (de ${numero(m.unidadesAntes)} a ${numero(m.unidadesDespues)})`
+    }
     default:
       return m.tipo
   }

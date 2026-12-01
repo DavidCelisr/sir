@@ -56,6 +56,8 @@ export async function obtenerGestion({ empresaId, usuarioId, rol }, id) {
       certificar: abierto && esGestor && esPropietario, // solo el Administrador o Líder que es el propietario
       notasCertificacion: abierto, // los tres roles
       editarCliente: abierto && esGestor, // el Administrador y el Líder, con PATCH /api/portal/clientes/:id
+      cerrar: abierto && esPropietario && (rol !== 'TECNICO' || caso.certificado), // el propietario; el Técnico, con certificación
+      servicios: abierto && (esGestor || (rol === 'TECNICO' && esPropietario)), // agregar y quitar servicios
     },
   };
 }

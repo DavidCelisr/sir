@@ -4,10 +4,12 @@ import { ESTADOS_BARRA, ESTADOS_TERMINALES, ETIQUETA_ESTADO } from '../../consta
 
 // Barra de estados del caso. El cambio es MANUAL: se elige un estado y se confirma con
 // «Marcar status completado». El orden es solo una guía: se puede avanzar, omitir un estado o volver a uno anterior,
-// y el sistema nunca cambia de estado por su cuenta. No notifica al cliente (RN-32) ni deja entrada en el Feed.
-//  - estado: el estado actual del caso. puedeCambiar: viene de GET /casos/:id/gestion.
+// y el sistema nunca cambia de estado por su cuenta. Un cambio de estado no notifica al cliente.
+// «Cerrado / Atendido» se elige igual, pero al confirmar NO cambia el estado de inmediato: abre el resumen del cierre
+// (onPedirCierre), donde se confirma. Se habilita con puedeCerrar, que calcula el servidor.
+//  - estado: el estado actual del caso. puedeCambiar y puedeCerrar: vienen de GET /casos/:id/gestion.
 //  - onCambiado(): se llama cuando el cambio se hizo, para que el detalle se vuelva a pedir.
-export default function BarraEstados({ casoId, estado, puedeCambiar, onCambiado }) {
+export default function BarraEstados({ casoId, estado, puedeCambiar, puedeCerrar, onCambiado, onPedirCierre }) {
   const { llamar } = useSesion()
   const [elegido, setElegido] = useState(estado)
   const [enviando, setEnviando] = useState(false)
@@ -26,6 +28,12 @@ export default function BarraEstados({ casoId, estado, puedeCambiar, onCambiado 
   }
 
   async function marcar() {
+    // «Cerrado / Atendido» pasa por el resumen: ahí se ve lo que se cobra y se confirma
+    if (elegido === 'CERRADO') {
+      setError('')
+      onPedirCierre()
+      return
+    }
     setEnviando(true) // desactiva el botón: evita enviar dos veces con un doble clic
     setError('')
     try {
@@ -37,6 +45,8 @@ export default function BarraEstados({ casoId, estado, puedeCambiar, onCambiado 
       setEnviando(false)
     }
   }
+
+  const cierreHabilitado = puedeCambiar && puedeCerrar
 
   return (
     <div className="barra-estados">
@@ -50,12 +60,18 @@ export default function BarraEstados({ casoId, estado, puedeCambiar, onCambiado 
             </button>
           </li>
         ))}
-        {/* El cierre se habilita con la facturación (rama 6): la razón está en texto visible */}
         <li>
-          <button type="button" disabled aria-describedby="nota-cierre">Cerrado / Atendido</button>
+          <button type="button" aria-pressed={elegido === 'CERRADO'} aria-describedby="nota-cierre"
+            disabled={!cierreHabilitado || enviando} onClick={() => setElegido('CERRADO')}>
+            Cerrado / Atendido
+          </button>
         </li>
       </ol>
-      <small id="nota-cierre">Se habilita junto con la facturación.</small>
+      <small id="nota-cierre">
+        {cierreHabilitado
+          ? 'Al marcarlo se muestra un resumen de lo que se cobra antes de cerrar el caso.'
+          : 'Solo el propietario del caso puede cerrarlo; un Técnico, además, cuando el caso está certificado.'}
+      </small>
 
       {puedeCambiar && (
         <div className="acciones">
