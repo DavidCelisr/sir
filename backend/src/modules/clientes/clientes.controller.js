@@ -57,3 +57,25 @@ export async function editar(req, res) {
     responderError(res, error);
   }
 }
+
+// GET /api/portal/clientes/:id/casos : historial de casos del cliente (los tres roles)
+export async function historialCasos(req, res) {
+  const id = validarIdCliente(req.params.id);
+  if (id === null) return res.status(400).json({ error: 'El id del cliente no es válido' });
+  try {
+    res.json(await service.listarCasosDelCliente(actor(req), id));
+  } catch (error) {
+    responderError(res, error);
+  }
+}
+
+// GET /api/portal/clientes/:id/cotizaciones : historial de cotizaciones (Administrador y Líder; lo aplica la ruta)
+export async function historialCotizaciones(req, res) {
+  const id = validarIdCliente(req.params.id);
+  if (id === null) return res.status(400).json({ error: 'El id del cliente no es válido' });
+  try {
+    res.json(await service.listarCotizacionesDelCliente(actor(req), id));
+  } catch (error) {
+    responderError(res, error);
+  }
+}
