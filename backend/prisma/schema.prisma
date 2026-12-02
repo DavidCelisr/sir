@@ -62,6 +62,8 @@ model Empresa {
   ciudad               String
   estado               EstadoEmpresa  @default(ACTIVA)
   creadaEn             DateTime       @default(now())
+  contratoInicio       DateTime?      @db.Date
+  contratoFin          DateTime?      @db.Date
 
   responsable         Responsable?
   invitacion          Invitacion?

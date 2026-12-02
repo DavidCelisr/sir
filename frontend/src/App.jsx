@@ -30,6 +30,8 @@ import MetricasFacturacion from './pages/MetricasFacturacion.jsx'
 import RaizSuperadmin from './pages/superadmin/RaizSuperadmin.jsx'
 import LoginSuperadmin from './pages/superadmin/LoginSuperadmin.jsx'
 import PanelSuperadmin from './pages/superadmin/PanelSuperadmin.jsx'
+import Empresas from './pages/superadmin/Empresas.jsx'
+import EmpresaDetalle from './pages/superadmin/EmpresaDetalle.jsx'
 import RutaSuperadmin from './components/superadmin/RutaSuperadmin.jsx'
 import LayoutSuperadmin from './components/superadmin/LayoutSuperadmin.jsx'
 
@@ -52,6 +54,8 @@ export default function App() {
         <Route index element={<LoginSuperadmin />} />
         <Route element={<RutaSuperadmin><LayoutSuperadmin /></RutaSuperadmin>}>
           <Route path="panel" element={<PanelSuperadmin />} />
+          <Route path="empresas" element={<Empresas />} />
+          <Route path="empresas/:id" element={<EmpresaDetalle />} />
         </Route>
       </Route>
 
