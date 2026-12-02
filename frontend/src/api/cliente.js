@@ -4,7 +4,7 @@
  * Todas las pantallas se comunican con el backend por aquí.
  */
 
-// Función que se ejecuta cuando expira o falla una sesión autenticada.
+// Función que se ejecuta cuando expira o falla una sesión autenticada (la del portal).
 let alExpirar = null
 
 export const alExpirarSesion = (funcion) => {
@@ -22,9 +22,11 @@ export class ErrorApi extends Error {
 }
 
 // Realizar peticiones HTTP al backend.
+// 'alExpirar' (opcional) es el manejador propio de esa llamada para un 401: lo usa la sesión
+// del superadministrador, que es independiente de la del portal. Sin él se usa el global.
 export async function llamarApi(
   ruta,
-  { metodo = 'GET', cuerpo, token } = {}
+  { metodo = 'GET', cuerpo, token, alExpirar: alExpirarLlamada } = {}
 ) {
   let respuesta
 
@@ -52,10 +54,11 @@ export async function llamarApi(
       : 'Ocurrió un error inesperado'
 
     // Si una petición autenticada devuelve 401, notificar
-    // al módulo de sesión para cerrar la sesión.
-    if (token && respuesta.status === 401 && alExpirar) {
+    // al módulo de sesión que corresponda para cerrar la sesión.
+    const manejador = alExpirarLlamada ?? alExpirar
+    if (token && respuesta.status === 401 && manejador) {
       try {
-        alExpirar()
+        manejador()
       } catch {
         // No ocultar el error HTTP original.
       }
