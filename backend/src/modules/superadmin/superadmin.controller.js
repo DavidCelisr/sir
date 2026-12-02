@@ -1,4 +1,5 @@
 import * as service from './superadmin.service.js';
+import { ErrorNegocio } from '../../lib/errores.js';
 
 export async function login(req, res) {
   const { nombreUsuario, password } = req.body ?? {};
@@ -13,4 +14,16 @@ export async function login(req, res) {
   }
 
   res.json({ token });
+}
+
+// GET /api/superadmin/sesion: el frontend la usa para comprobar el token al abrir o recargar
+export async function sesion(req, res) {
+  try {
+    res.json(await service.obtenerSesion(req.auth.id));
+  } catch (error) {
+    if (error instanceof ErrorNegocio) {
+      return res.status(error.estado).json({ error: error.message });
+    }
+    throw error; // inesperado: Express responde 500
+  }
 }

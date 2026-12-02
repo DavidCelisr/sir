@@ -27,6 +27,11 @@ import ConsultaPublica from './pages/ConsultaPublica.jsx'
 import Facturas from './pages/Facturas.jsx'
 import FacturaDetalle from './pages/FacturaDetalle.jsx'
 import MetricasFacturacion from './pages/MetricasFacturacion.jsx'
+import RaizSuperadmin from './pages/superadmin/RaizSuperadmin.jsx'
+import LoginSuperadmin from './pages/superadmin/LoginSuperadmin.jsx'
+import PanelSuperadmin from './pages/superadmin/PanelSuperadmin.jsx'
+import RutaSuperadmin from './components/superadmin/RutaSuperadmin.jsx'
+import LayoutSuperadmin from './components/superadmin/LayoutSuperadmin.jsx'
 
 // Mapa de pantallas: cada URL muestra una pantalla del documento de definición.
 export default function App() {
@@ -40,6 +45,15 @@ export default function App() {
 
       {/* Consulta pública del caso: sin sesión, fuera del portal */}
       <Route path="/consulta/:token" element={<ConsultaPublica />} />
+
+      {/* Superadministrador: acceso y sesión propios, separados del portal de empresas.
+          Cada módulo nuevo agrega su ruta dentro del bloque protegido. */}
+      <Route path="/superadmin" element={<RaizSuperadmin />}>
+        <Route index element={<LoginSuperadmin />} />
+        <Route element={<RutaSuperadmin><LayoutSuperadmin /></RutaSuperadmin>}>
+          <Route path="panel" element={<PanelSuperadmin />} />
+        </Route>
+      </Route>
 
       {/* la raíz lleva al portal. */}
       <Route path="/" element={<Navigate to="/portal" replace />} />
