@@ -73,6 +73,9 @@ export default function Empresas() {
     <section>
       <h1>Empresas</h1>
 
+      {/* Alternativa excepcional: el registro normal es por invitación */}
+      <p><Link to="/superadmin/empresas/nueva" className="boton-enlace">Registrar empresa</Link></p>
+
       <div className="barra-listado">
         <form onSubmit={buscar} className="buscador" role="search">
           <label htmlFor="busqueda-empresa">Buscar por nombre, documento o número de contrato</label>

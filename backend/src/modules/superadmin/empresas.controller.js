@@ -1,6 +1,8 @@
 import * as service from './empresas.service.js';
 import { validarListado, validarIdEmpresa, validarEstado, validarContrato } from './empresas.validacion.js';
 import { ErrorNegocio } from '../../lib/errores.js';
+import { validarRegistro } from '../registro/registro.validacion.js';
+import { registrarEmpresaDirecta } from '../registro/registro.service.js';
 
 function responderError(res, error) {
   if (error instanceof ErrorNegocio) {
@@ -55,6 +57,18 @@ export async function cambiarContrato(req, res) {
   if (errores.length > 0) return res.status(400).json({ errores });
   try {
     res.json(await service.cambiarContrato(id, datos));
+  } catch (error) {
+    responderError(res, error);
+  }
+}
+
+// POST /api/superadmin/empresas: registro directo. Excepcional: el flujo normal es por invitación.
+// Reutiliza la validación y la lógica del registro existente; sin token y sin que nadie digite el contrato.
+export async function registrar(req, res) {
+  const { errores, empresa, responsable } = validarRegistro(req.body, { exigirToken: false });
+  if (errores.length > 0) return res.status(400).json({ errores });
+  try {
+    res.status(201).json(await registrarEmpresaDirecta(empresa, responsable));
   } catch (error) {
     responderError(res, error);
   }

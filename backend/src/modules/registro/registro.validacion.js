@@ -9,7 +9,8 @@ const correoValido = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 // Revisa el cuerpo de la petición y lo deja listo para guardar.
 // Devuelve { errores } si algo está mal.
-export function validarRegistro(body = {}) {
+// 'exigirToken' es false cuando el registro lo hace el superadministrador (no hay invitación).
+export function validarRegistro(body = {}, { exigirToken = true } = {}) {
   const errores = [];
 
   // Texto obligatorio: lo limpia y anota el error si viene vacío
@@ -19,7 +20,7 @@ export function validarRegistro(body = {}) {
     return texto;
   };
 
-  const token = requerido(body.token, 'token');
+  const token = exigirToken ? requerido(body.token, 'token') : null;
   const tipoAfiliacion = body.tipoAfiliacion;
 
   // Sin el tipo de afiliación no se sabe qué más pedir
