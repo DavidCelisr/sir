@@ -192,17 +192,17 @@ function DetalleCaso({ id }) {
   // Pestaña Detalles: cliente, diagnóstico y serial, lo realizado y certificación
   const detalles = (
     <>
-      <details className="desplegable">
+      <details className="seccion-plegable">
         <summary>Cliente</summary>
         <SeccionCliente cliente={c.cliente} puedeEditar={permisos.editarCliente} onGuardado={recargar} />
       </details>
 
-      <details className="desplegable" open>
+      <details className="seccion-plegable" open>
         <summary>Diagnóstico y serial</summary>
         <SeccionDetalles caso={c} puedeEditar={permisos.editar} onGuardado={recargar} />
       </details>
 
-      <details className="desplegable" open>
+      <details className="seccion-plegable" open>
         <summary>Lo realizado</summary>
         <ListaNotas casoId={c.id} ruta="realizado" entradas={gestion?.realizado ?? []}
           puedeAgregar={permisos.editar} idCampo="texto-realizado" etiqueta="Registrar lo realizado"
@@ -211,7 +211,7 @@ function DetalleCaso({ id }) {
           onAgregada={recargar} />
       </details>
 
-      <details className="desplegable">
+      <details className="seccion-plegable">
         <summary>Certificación</summary>
         {/* Siempre visible; editable solo para el Administrador o Líder que es el propietario actual */}
         <SeccionCertificacion casoId={c.id} certificacion={gestion?.certificacion ?? SIN_CERTIFICACION}
