@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { generar, listar as listarInvitaciones } from './invitaciones.controller.js';
 import { sesion } from './superadmin.controller.js';
+import { ver as verPanel } from './panel.controller.js';
 import { listar, ver, registrar, cambiarEstado, cambiarContrato } from './empresas.controller.js';
 
 // Ya llega protegida desde index.js (autenticar + soloSuperadmin)
 const router = Router();
 
 router.get('/sesion', sesion);
+router.get('/panel', verPanel);
 
 // Empresas: no hay ruta para eliminarlas ni para tocar su operación interna
 router.get('/empresas', listar);
