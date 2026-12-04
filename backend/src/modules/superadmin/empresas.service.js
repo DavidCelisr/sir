@@ -23,7 +23,7 @@ function aContrato(empresa) {
 }
 
 // La persona natural no tiene razón social: se muestra el nombre del titular
-function nombreDe(empresa) {
+export function nombreDe(empresa) {
   const titular = empresa.responsable
     ? `${empresa.responsable.nombres} ${empresa.responsable.apellidos}`.trim()
     : '';

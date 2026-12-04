@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { generar } from './invitaciones.controller.js';
+import { generar, listar as listarInvitaciones } from './invitaciones.controller.js';
 import { sesion } from './superadmin.controller.js';
 import { listar, ver, registrar, cambiarEstado, cambiarContrato } from './empresas.controller.js';
 
@@ -15,6 +15,8 @@ router.get('/empresas/:id', ver);
 router.patch('/empresas/:id/estado', cambiarEstado);
 router.patch('/empresas/:id/contrato', cambiarContrato);
 
+// Invitaciones: solo se generan nuevas y se consultan; no se editan ni se reactivan
+router.get('/invitaciones', listarInvitaciones);
 router.post('/invitaciones', generar);
 
 export default router;
