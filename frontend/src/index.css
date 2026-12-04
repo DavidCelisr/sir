@@ -418,9 +418,10 @@ dialog.dialogo-cancelar { width: 460px; max-width: 92vw; border: 1px solid #333;
 @media (min-width: 1000px) {
   .detalle-caso { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
 }
-.desplegable { border: 1px solid #ccc; margin-bottom: 8px; padding: 0 12px; }
-.desplegable > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
-.desplegable[open] > summary { border-bottom: 1px solid #ddd; margin-bottom: 12px; }
+/* Secciones plegables del detalle del caso (clase propia: .desplegable es el menú de perfil, con posición absoluta) */
+.seccion-plegable { border: 1px solid #ccc; margin-bottom: 8px; padding: 0 12px; }
+.seccion-plegable > summary { cursor: pointer; padding: 10px 0; font-weight: 600; }
+.seccion-plegable[open] > summary { border-bottom: 1px solid #ddd; margin-bottom: 12px; }
 .feed-lateral { border: 1px solid #ccc; padding: 0 12px 12px; }
 
 /* Pestañas dentro del caso: Detalles, Materiales y Feed (y Movimientos / Notas) */
