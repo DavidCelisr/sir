@@ -22,6 +22,7 @@ import SedeEditar from './pages/SedeEditar.jsx'
 import CasoNuevo from './pages/CasoNuevo.jsx'
 import CasoEnPestana from './pages/CasoEnPestana.jsx'
 import CasoDesdeCotizacion from './pages/CasoDesdeCotizacion.jsx'
+import ClienteFicha from './pages/ClienteFicha.jsx'
 import SolicitudesPiezas from './pages/SolicitudesPiezas.jsx'
 import ConsultaPublica from './pages/ConsultaPublica.jsx'
 import Facturas from './pages/Facturas.jsx'
@@ -96,6 +97,8 @@ export default function App() {
         <Route path="/casos/nuevo" element={<RutaRol roles={ADMIN_Y_LIDER}><CasoNuevo /></RutaRol>} />
         <Route path="/casos/:id" element={<CasoEnPestana />} />
         <Route path="/cotizaciones/:id/crear-caso" element={<RutaRol roles={ADMIN_Y_LIDER}><CasoDesdeCotizacion /></RutaRol>} />
+        {/* Ficha del cliente: los tres roles (el historial de cotizaciones se limita a Administrador y Líder dentro de la pantalla) */}
+        <Route path="/clientes/:id" element={<ClienteFicha />} />
       </Route>
 
       {/* Cualquier otra dirección */}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useSesion } from '../auth/SesionContext.jsx'
 import CambiarPropietario from '../components/casos/CambiarPropietario.jsx'
+import ClientesCoincidentes from '../components/clientes/ClientesCoincidentes.jsx'
 import FiltrosBandeja from '../components/casos/FiltrosBandeja.jsx'
 import TablaCasos from '../components/casos/TablaCasos.jsx'
 import { ETIQUETA_ESTADO, VISTAS } from '../constants/casos.js'
@@ -168,6 +169,9 @@ export default function Inicio() {
       </p>
 
       {aviso && <div className="exito" role="status">{aviso}</div>}
+
+      {/* Con una búsqueda, los clientes que coinciden y el enlace a su ficha */}
+      <ClientesCoincidentes busqueda={busqueda} />
 
       <FiltrosBandeja
         valores={filtros} opciones={opciones} cargaOpciones={cargaOpciones}
