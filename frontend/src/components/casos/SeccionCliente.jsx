@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
+import DatosDelCliente from '../clientes/DatosDelCliente.jsx'
 import Campo from '../Campo.jsx'
 import CamposUbicacion from '../CamposUbicacion.jsx'
 import { useSesion } from '../../auth/SesionContext.jsx'
@@ -7,10 +9,9 @@ import { DOCUMENTO_VALIDO, MSG_DOCUMENTO, normalizarDocumento } from '../../util
 import { ubicacionValida } from '../../utils/ubicacion.js'
 
 const OPCIONES_DOCUMENTO = TIPOS_DOCUMENTO.map((t) => ({ valor: t.valor, etiqueta: t.etiqueta }))
-const etiquetaTipo = (valor) => TIPOS_DOCUMENTO.find((t) => t.valor === valor)?.etiqueta ?? valor
 const OBLIGATORIO = 'Este campo es obligatorio'
 
-// ¿La ubicación guardada coincide con las listas? Los clientes anteriores a D-35 tienen la ciudad escrita a mano
+// ¿La ubicación guardada coincide con las listas? Los clientes anteriores, tienen la ciudad escrita a mano
 const sinUbicacion = (c) => !c.departamento && !c.ciudad
 const ubicacionAntigua = (c) => !sinUbicacion(c) && !ubicacionValida(c.departamento, c.ciudad)
 
@@ -106,20 +107,13 @@ export default function SeccionCliente({ cliente, puedeEditar, onGuardado }) {
   if (!editando) {
     return (
       <>
-        <dl className="info-cuenta">
-          <dt>Nombre</dt>
-          <dd>{cliente.nombre}</dd>
-          <dt>Documento</dt>
-          <dd>{etiquetaTipo(cliente.tipoDocumento)} {cliente.numeroDocumento}</dd>
-          {cliente.correo && (<><dt>Correo</dt><dd>{cliente.correo}</dd></>)}
-          {cliente.telefono && (<><dt>Teléfono</dt><dd>{cliente.telefono}</dd></>)}
-          {cliente.departamento && (<><dt>Departamento de residencia</dt><dd>{cliente.departamento}</dd></>)}
-          {cliente.ciudad && (<><dt>Ciudad de residencia</dt><dd>{cliente.ciudad}</dd></>)}
-          {cliente.direccion && (<><dt>Dirección</dt><dd>{cliente.direccion}</dd></>)}
-        </dl>
-        {puedeEditar
-          ? <div className="acciones"><button type="button" onClick={abrir}>Editar cliente</button></div>
-          : <p><small>Solo el Administrador y el Técnico Líder corrigen los datos del cliente.</small></p>}
+        <DatosDelCliente cliente={cliente} />
+        <div className="acciones">
+          {puedeEditar && <button type="button" onClick={abrir}>Editar cliente</button>}
+          {/* La ficha muestra los datos actuales y el historial de casos y cotizaciones del cliente */}
+          <Link to={`/clientes/${cliente.id}`} className="boton-enlace">Ver ficha e historial</Link>
+        </div>
+        {!puedeEditar && <p><small>Solo el Administrador y el Técnico Líder corrigen los datos del cliente.</small></p>}
       </>
     )
   }
