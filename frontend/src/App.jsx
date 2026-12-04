@@ -33,6 +33,7 @@ import PanelSuperadmin from './pages/superadmin/PanelSuperadmin.jsx'
 import Empresas from './pages/superadmin/Empresas.jsx'
 import EmpresaDetalle from './pages/superadmin/EmpresaDetalle.jsx'
 import EmpresaNueva from './pages/superadmin/EmpresaNueva.jsx'
+import Invitaciones from './pages/superadmin/invitaciones.jsx'
 import RutaSuperadmin from './components/superadmin/RutaSuperadmin.jsx'
 import LayoutSuperadmin from './components/superadmin/LayoutSuperadmin.jsx'
 
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="empresas" element={<Empresas />} />
           <Route path="empresas/nueva" element={<EmpresaNueva />} />
           <Route path="empresas/:id" element={<EmpresaDetalle />} />
+          <Route path="invitaciones" element={<Invitaciones />} />
         </Route>
       </Route>
 
