@@ -1,0 +1,9 @@
+# Nada de esto debe entrar a la imagen (sobre todo los .env con secretos)
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+.git
+docs
+frontend/dist
+**/*.log
