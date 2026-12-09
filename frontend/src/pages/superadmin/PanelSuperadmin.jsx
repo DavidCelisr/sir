@@ -50,7 +50,6 @@ export default function PanelSuperadmin() {
             <dt>Invitaciones pendientes</dt>
             <dd><Link to="/superadmin/invitaciones?estado=VIGENTE">{numero(panel.invitacionesPendientes)}</Link></dd>
           </dl>
-          <p className="ayuda">Una invitación está pendiente cuando sigue vigente (menos de 24 horas) y todavía no se ha usado para registrar una empresa.</p>
           <div className="acciones">
             <button type="button" onClick={() => setVersion((v) => v + 1)}>Actualizar</button>
           </div>

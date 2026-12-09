@@ -62,8 +62,7 @@ export default function FormularioCrearUsuario({ onCreado }) {
 
   return (
     <form noValidate onSubmit={enviar}>
-      <p>Desde aquí solo se crea el usuario principal (administrador) de una empresa ya registrada.
-        Los demás usuarios los crea el administrador desde el portal.</p>
+      <p>Diligencia los datos de la Empresa a la que estás vinculado.</p>
 
       <Campo etiqueta="Tipo de identificación de la empresa" nombre="tipoDocumento" valor={datos.tipoDocumento}
         onCambio={cambiar} opciones={OPCIONES} error={errores.tipoDocumento} />

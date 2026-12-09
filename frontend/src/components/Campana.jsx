@@ -205,7 +205,6 @@ export default function Campana() {
               ))}
             </ul>
           )}
-          <small className="detalle-linea">Se conservan las últimas 20 notificaciones.</small>
         </div>
       )}
 
@@ -220,8 +219,7 @@ export default function Campana() {
       >
         <p>¿Eliminar todas sus notificaciones ({notificaciones.length})?</p>
         <p>
-          La eliminación es definitiva y solo afecta a las suyas: las de los demás usuarios no cambian. No elimina las
-          solicitudes de piezas.
+          La eliminación es definitiva.
         </p>
       </DialogoConfirmar>
     </div>

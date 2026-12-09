@@ -82,7 +82,7 @@ export default function Sedes() {
   return (
     <section>
       <h1>Gestión de sedes</h1>
-      <p>Las sedes identifican a qué ubicación corresponde cada cotización y cada caso.</p>
+      <p>Cada sede representa una ubicación de la empresa y permite identificar dónde se realizan los servicios asociados a cada cotización y caso.</p>
 
       {aviso && <div className="exito" role="status">{aviso}</div>}
 

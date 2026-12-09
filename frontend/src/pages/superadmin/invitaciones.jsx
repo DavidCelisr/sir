@@ -106,10 +106,6 @@ export default function Invitaciones() {
   return (
     <section>
       <h1>Invitaciones</h1>
-      <p>
-        Cada invitación es un enlace de registro de un solo uso que vence 24 horas después de generarse.
-        Entregue el enlace a la empresa manualmente.
-      </p>
 
       <div className="acciones">
         <button type="button" onClick={generar} disabled={generando}>
