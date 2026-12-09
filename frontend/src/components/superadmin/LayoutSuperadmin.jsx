@@ -8,10 +8,12 @@ export default function LayoutSuperadmin() {
   return (
     <>
       <header className="cabecera">
-        <strong>SIR</strong>
-        <span>Administración</span>
-        <MenuLateralSuperadmin />
-        <MenuPerfilSuperadmin />
+      <MenuLateralSuperadmin />
+
+      <strong>SIR</strong>
+      <span>Administración</span>
+
+      <MenuPerfilSuperadmin />
       </header>
 
       <main>

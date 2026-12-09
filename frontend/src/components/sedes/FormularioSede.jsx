@@ -47,7 +47,7 @@ export default function FormularioSede({ inicial, textoEnviar, enviando, errores
     <form noValidate onSubmit={enviar}>
       <Campo etiqueta="Nombre o código de la sede" nombre="nombre" valor={datos.nombre} onCambio={cambiar}
         maxLength={80} autoComplete="off"
-        ayuda="Lo define la empresa. Por ejemplo: «Sede 01 - Ibagué» o «Sede Bogotá»."
+        ayuda="Por ejemplo: «Sede 01 - Ibagué» o «Sede Bogotá»."
         error={errores.nombre} />
       <Campo etiqueta="Dirección" nombre="direccion" valor={datos.direccion} onCambio={cambiar}
         requerido={false} maxLength={200} autoComplete="off" error={errores.direccion} />

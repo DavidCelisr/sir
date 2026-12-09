@@ -49,8 +49,8 @@ export default function LoginSuperadmin() {
 
   return (
     <main>
-      <h1>Acceso administrativo de SIR</h1>
-      <p>Esta pantalla es solo para el administrador general de la plataforma.</p>
+      <h1>Portal Administrativo SIR</h1>
+      <p>Iniciar Sesión</p>
 
       {aviso && <div className="alerta" role="alert">{aviso}</div>}
 

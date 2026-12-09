@@ -186,9 +186,7 @@ export default function EmpresaDetalle() {
         <dt>Estado</dt>
         <dd>{ETIQUETA_ESTADO_CONTRATO[contrato.estado]}</dd>
       </dl>
-      <p className="ayuda">
-        El estado del contrato es solo informativo: no cambia el acceso de la empresa, que depende únicamente de activarla o inactivarla.
-      </p>
+
 
       <form noValidate onSubmit={enviarContrato}>
         <Campo etiqueta="Fecha de inicio del contrato" nombre="inicio" tipo="date" valor={fechas.inicio}

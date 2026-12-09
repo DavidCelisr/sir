@@ -18,25 +18,36 @@ export default function LayoutPortal() {
   return (
     <ProveedorPestanasCasos>
       <header className="cabecera">
+        <MenuLateral />
+
         <strong>SIR</strong>
 
         <nav aria-label="Principal" className="nav-principal">
           {opcionesPara(usuario.rol).map((opcion) => (
-            <NavLink key={opcion.ruta} to={opcion.ruta}>{opcion.texto}</NavLink>
+            <NavLink key={opcion.ruta} to={opcion.ruta}>
+              {opcion.texto}
+            </NavLink>
           ))}
         </nav>
 
-        <MenuLateral />
         <BuscadorGeneral />
-        {/* El Técnico no recibe notificaciones: no tiene campana y no consulta nada (el backend le responde 403) */}
+
+        {/* El Técnico no recibe notificaciones */}
         {ADMIN_Y_LIDER.includes(usuario.rol) && <Campana />}
+
         <MenuPerfil />
 
         <BarraPestanas />
       </header>
 
       {/* La bandeja y el detalle de un caso ocupan todo el ancho disponible; las demás pantallas conservan su ancho de lectura */}
-      <main className={pathname === '/inicio' || /^\/casos\/\d+$/.test(pathname) ? 'ancho' : undefined}>
+      <main
+        className={
+          pathname === '/inicio' || /^\/casos\/\d+$/.test(pathname)
+            ? 'ancho'
+            : undefined
+        }
+      >
         <Outlet />
       </main>
     </ProveedorPestanasCasos>

@@ -119,8 +119,7 @@ export default function UsuarioNuevo() {
         <Campo etiqueta="Nombre de usuario" nombre="nombreUsuario" valor={datos.nombreUsuario}
           onCambio={cambiar} autoComplete="off" error={errores.nombreUsuario} />
         <Campo etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password}
-          onCambio={cambiar} autoComplete="new-password" error={errores.password}
-          ayuda="La persona podrá cambiarla desde su cuenta." />
+          onCambio={cambiar} autoComplete="new-password" error={errores.password} />
         <Campo etiqueta="Confirmar contraseña" nombre="confirmacionPassword" tipo="password"
           valor={datos.confirmacionPassword} onCambio={cambiar} autoComplete="new-password"
           error={errores.confirmacionPassword} />
