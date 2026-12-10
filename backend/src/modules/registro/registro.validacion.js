@@ -86,7 +86,7 @@ export function validarRegistro(body = {}, { exigirToken = true } = {}) {
       errores.push('empresa.digitoVerificacion debe ser un solo dígito');
     }
   } else {
-    // Persona natural: el documento de la empresa ES el de la persona (D-02)
+    // Persona natural: el documento de la empresa ES el de la persona
     empresa = {
       tipoAfiliacion,
       tipoIdentificacion: responsable.tipoDocumento,

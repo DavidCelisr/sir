@@ -2,11 +2,11 @@ import { Router } from 'express';
 import { soloRoles } from '../../middlewares/soloRoles.js';
 import { listar, piezas, crear, ver, enviar } from './cotizaciones.controller.js';
 
-// Ya llegan protegidas desde index.js (autenticar + soloEmpresa)
+// Rutas protegidas por autenticación y acceso de empresa en index.js.
 const router = Router();
 
-// TODO el módulo es del Administrador y del Técnico Líder. Se protege en un solo punto
-// (y no ruta por ruta) para que no se pueda olvidar ninguna. El Técnico recibe 403.
+// El módulo está disponible para Administrador y Técnico Líder.
+// Se aplica el permiso a todas las rutas; los demás roles reciben 403.
 router.use(soloRoles('ADMINISTRADOR', 'TECNICO_LIDER'));
 
 // /piezas va ANTES de /:id; si no, Express leería "piezas" como un id.

@@ -5,7 +5,7 @@ import { limitarLoginEmpresa } from '../../middlewares/limitarLogin.js';
 // Rutas PÚBLICAS: el login es lo que genera el token.
 const router = Router();
 
-// El límite de intentos fallidos va antes del controller: un bloqueado no llega a comparar claves
+// Se ejecuta antes del controller para bloquear los intentos excedidos antes de validar credenciales.
 router.post('/login', limitarLoginEmpresa, login);
 
 export default router;

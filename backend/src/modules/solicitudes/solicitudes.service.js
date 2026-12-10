@@ -16,11 +16,8 @@ const aSolicitud = (s, caso) => ({
   fecha: s.creadoEn,
 });
 
-// El Técnico solicita una pieza que todavía no existe en el inventario. Cualquier Técnico, desde
-// cualquier caso ABIERTO, sin exigir ser el propietario. El caso se bloquea: el límite de pendientes se
-// comprueba sin carreras y no se solicita sobre un caso que otra persona acaba de cancelar. empresaId y usuarioId
-// vienen del token. La notificación a los Administradores y Líderes se crea en la MISMA transacción:
-// si algo falla, no queda ni solicitud ni notificación.
+// Permite al Técnico solicitar piezas desde cualquier caso abierto, sin exigir ser su propietario.
+// La solicitud y las notificaciones se crean en la misma transacción.
 export async function crearSolicitud({ empresaId, usuarioId }, { casoId, nombre, codigo, detalle, cantidad }) {
   return prisma.$transaction(async (tx) => {
     const caso = await casoAbierto(tx, empresaId, casoId);
@@ -76,10 +73,8 @@ export async function listarDelCaso({ empresaId }, casoId) {
   return { solicitudes: filas.map((s) => aSolicitud(s, caso)) };
 }
 
-// Eliminar una solicitud: ELIMINACIÓN FÍSICA, sin estados ni historial. NO toca la pieza del inventario ni
-// los materiales del caso: son registros independientes. Tampoco toca las notificaciones ya enviadas: son
-// el aviso de que la solicitud existió. Funciona aunque el caso ya esté cerrado. La condición incluye empresaId
-// una solicitud de otra empresa responde 404.
+// Elimina físicamente la solicitud, sin modificar el inventario, los materiales del caso
+// ni las notificaciones existentes. También permite eliminar solicitudes de casos cerrados.
 export async function eliminarSolicitud({ empresaId }, id) {
   const { count } = await prisma.solicitudPieza.deleteMany({ where: { id, empresaId } });
   if (count === 0) throw new ErrorNegocio(404, 'Solicitud no encontrada');

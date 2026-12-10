@@ -8,11 +8,8 @@ const { Prisma } = prismaClient;
 export const LIMITE_POR_USUARIO = 20; // notificaciones que se conservan por usuario
 const DESTINATARIOS = ['ADMINISTRADOR', 'TECNICO_LIDER']; // quienes reciben «nueva solicitud»
 
-// Una nueva solicitud de pieza avisa a los Administradores y Técnicos Líderes ACTIVOS de la empresa. Se llama
-// DENTRO de la transacción de la solicitud: si la solicitud falla, no queda ninguna notificación. Crea una fila por
-// destinatario y recorta a LIMITE_POR_USUARIO: se eliminan primero las LEÍDAS más antiguas y, si todas están sin
-// leer, las más antiguas. Los destinatarios se bloquean (ordenados por id, para evitar interbloqueos) antes de
-// insertar, así dos solicitudes simultáneas no recortan a la vez y nadie queda con más de 20.
+// Notifica a los Administradores y Técnicos Líderes activos de la empresa.
+// Se ejecuta dentro de la transacción para que la solicitud y sus notificaciones se confirmen juntas.
 export async function notificarNuevaSolicitud(tx, { empresaId, pieza, casoNumero }) {
   const destinatarios = await tx.usuario.findMany({
     where: { empresaId, activo: true, rol: { in: DESTINATARIOS } },
@@ -29,9 +26,7 @@ export async function notificarNuevaSolicitud(tx, { empresaId, pieza, casoNumero
     data: ids.map((usuarioId) => ({ empresaId, usuarioId, tipo: 'NUEVA_SOLICITUD', pieza, casoNumero })),
   });
 
-  // Se conservan 20 por usuario: primero las SIN LEER y, dentro de cada grupo, las más recientes. Lo que queda
-  // después de la posición 20 se elimina: así sobran primero las leídas más antiguas y, solo si todas están sin
-  // leer, las más antiguas sin leer. La notificación recién creada es la más reciente y nunca sobra.
+  // Mantiene las 20 notificaciones más recientes por usuario, priorizando las no leídas.
   await tx.$executeRaw`
     DELETE FROM "Notificacion" n
     USING (
@@ -58,9 +53,7 @@ const aNotificacion = (n) => ({
   fecha: n.creadaEn,
 });
 
-// Las notificaciones del usuario, de la más reciente a la más antigua, y cuántas están sin leer. Como se conservan
-// 20 por usuario, la lista es completa; el número sale de la misma consulta para que la campana y la lista no se
-// contradigan. empresaId y usuarioId vienen del token: cada quien ve solo las suyas.
+// Lista las notificaciones del usuario y calcula cuántas están sin leer.
 export async function listarNotificaciones({ empresaId, usuarioId }) {
   const filas = await prisma.notificacion.findMany({
     where: { usuarioId, empresaId },

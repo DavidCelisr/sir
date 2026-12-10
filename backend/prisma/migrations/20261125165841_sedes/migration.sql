@@ -19,24 +19,20 @@ CREATE INDEX "Sede_empresaId_idx" ON "Sede"("empresaId");
 -- AddForeignKey
 ALTER TABLE "Sede" ADD CONSTRAINT "Sede_empresaId_fkey" FOREIGN KEY ("empresaId") REFERENCES "Empresa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- Reglas de las sedes que Prisma no puede expresar.
+-- Reglas de integridad para las sedes.
 
--- 1. Cada empresa ya registrada recibe su "Sede principal", con el departamento y la ciudad con que se
---    registró. Se copian tal cual, sin validarlos contra las listas: las empresas registradas antes de las
---    listas pueden tener texto libre, y la sede se corrige después desde las listas.
+-- 1. Crear una sede principal para cada empresa registrada, conservando su ubicación actual
 INSERT INTO "Sede" ("empresaId", "nombre", "departamento", "ciudad", "esPrincipal")
 SELECT e."id", 'Sede principal', e."departamento", e."ciudad", true FROM "Empresa" e;
 
--- 2. Una sola sede principal por empresa
+-- 2. Permitir una sola sede principal por empresa.
 CREATE UNIQUE INDEX "Sede_una_principal_por_empresa"
   ON "Sede" ("empresaId") WHERE "esPrincipal" = true;
 
--- 3. La principal siempre está activa: la base de datos rechaza inactivar una sede que sea principal.
---    Para eliminarla, primero se designa otra como principal.
+-- 3. Impedir la inactivación de la sede principal
 ALTER TABLE "Sede"
   ADD CONSTRAINT "Sede_principal_activa" CHECK (NOT "esPrincipal" OR "activo");
 
--- 4. Nombre único por empresa entre las sedes ACTIVAS, sin distinguir mayúsculas.
---    El nombre de una sede eliminada queda libre.
+-- 4. Evitar nombres duplicados entre sedes activas de una misma empresa, sin distinguir mayúsculas.
 CREATE UNIQUE INDEX "Sede_nombre_unico_por_empresa"
   ON "Sede" ("empresaId", lower("nombre")) WHERE "activo" = true;

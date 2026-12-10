@@ -31,8 +31,7 @@ async function nombreDe(tx, empresaId, usuarioId) {
 
 // ---------- Lectura ----------
 
-// Lo que la pantalla necesita para la gestión del caso: la certificación, «Lo realizado», las notas de
-// certificación y lo que ESTE usuario puede hacer, calculado aquí para que la pantalla no tenga que adivinarlo.
+// Obtiene la información de gestión del caso y las acciones permitidas para el usuario actual.
 export async function obtenerGestion({ empresaId, usuarioId, rol }, id) {
   const caso = await prisma.caso.findFirst({ where: { id, empresaId } });
   if (!caso) throw new ErrorNegocio(404, 'Caso no encontrado');
@@ -71,9 +70,9 @@ export async function obtenerGestion({ empresaId, usuarioId, rol }, id) {
 
 // ---------- Estado ----------
 
-// Cambio MANUAL de estado: sin secuencia obligatoria y sin transiciones automáticas. «Cerrado» y «Cancelado» no
-// se alcanzan por aquí. No notifica al cliente. Deja una entrada en el Feed con el estado anterior y el
-// estado nuevo. Escalar son dos pasos manuales: este cambio de estado y el cambio de propietario.
+// Cambio manual de estado, sin secuencia obligatoria ni transiciones automáticas.
+// Los estados Cerrado y Cancelado se gestionan por separado.
+// Registra el estado anterior y el nuevo en el Feed, sin notificar al cliente.
 export async function cambiarEstado({ empresaId, usuarioId }, id, { estado }) {
   return prisma.$transaction(async (tx) => {
     const caso = await casoAbierto(tx, empresaId, id);
@@ -107,10 +106,10 @@ export async function actualizarDetalles({ empresaId }, id, { diagnostico, seria
   });
 }
 
-// ---------- «Lo realizado» y notas de certificación ----------
+// ---------- Registro de actividades y certificaciones ----------
 
-// Agrega una entrada con su autor y su fecha. No se edita ni se elimina. Quién puede agregar cada tipo lo decide la
-// ruta: «Lo realizado» los tres roles; las notas de certificación, el Administrador y el Líder.
+// Registra cada entrada con su autor y fecha, sin permitir su edición ni eliminación.
+// Los permisos para agregar cada tipo se validan en las rutas.
 export async function agregarNota({ empresaId, usuarioId }, id, tipo, { texto }) {
   return prisma.$transaction(async (tx) => {
     await casoAbierto(tx, empresaId, id);
@@ -151,10 +150,9 @@ export async function cambiarCertificacion({ empresaId, usuarioId }, id, { certi
 
 // ---------- Cancelación ----------
 
-// Cualquier usuario cancela desde cualquier estado ABIERTO, con motivo. El Feed guarda el estado PREVIO. Un caso
-// cancelado no se reabre (lo garantiza un disparador). Al cancelar no hay factura ni descuento de inventario. El
-// correo (opcional) dice solo que el proceso fue cancelado; sale DESPUÉS de confirmar y, si falla, el caso queda
-// cancelado igual.
+// Permite cancelar casos abiertos desde cualquier estado, indicando un motivo.
+// Registra el estado anterior en el Feed. Un caso cancelado no se puede reabrir.
+// No genera factura ni descuenta inventario.
 export async function cancelarCaso({ empresaId, usuarioId }, id, { motivo, notificarCliente }) {
   const { caso, actorNombre } = await prisma.$transaction(async (tx) => {
     const previo = await casoAbierto(tx, empresaId, id);

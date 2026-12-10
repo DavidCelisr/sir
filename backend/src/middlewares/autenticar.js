@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 
-// Verifica que el token sea válido y deja sus datos en req.auth.
-// No decide quién puede entrar: eso lo hacen soloSuperadmin y soloEmpresa.
+// Verifica el token y establece los datos de autenticación en req.auth.
+// Los permisos se validan en los middlewares correspondientes.
 export function autenticar(req, res, next) {
   const [esquema, token] = (req.headers.authorization ?? '').split(' ');
 
@@ -11,8 +11,7 @@ export function autenticar(req, res, next) {
 
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
-    // rol y empresaId solo existen en tokens de empresa 
-    // Siempre salen del token firmado, nunca del body 
+    // Estos campos corresponden a los tokens de empresa y provienen del token firmado 
     req.auth = {
       id: Number(payload.sub),
       tipo: payload.tipo,

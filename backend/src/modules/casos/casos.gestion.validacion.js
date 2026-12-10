@@ -58,7 +58,7 @@ export function validarCertificacion(body = {}) {
   return { errores, datos: { certificado: body.certificado } };
 }
 
-// Cancelación: motivo obligatorio y casilla «Notificar al cliente» (opcional)
+// Valida el motivo de cancelación y la opción de notificar al cliente.
 export function validarCancelacion(body = {}) {
   const errores = [];
   const motivo = limpio(body.motivo);

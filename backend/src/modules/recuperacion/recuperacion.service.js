@@ -28,7 +28,7 @@ const generarCodigo = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 // Solo se recupera la clave de cuentas activas de empresas activas
 const cuentaHabilitada = (u) => u && u.activo && u.empresa.estado === 'ACTIVA';
 
-// PASO 1 (RF-11): verifica que el usuario exista y le envía el código.
+// PASO 1: verifica que el usuario exista y le envía el código.
 // Devuelve { enviado, segundosEspera }; lanza un error si no puede continuar.
 export async function solicitarCodigo(nombreUsuario) {
   const usuario = await prisma.usuario.findUnique({
@@ -41,7 +41,7 @@ export async function solicitarCodigo(nombreUsuario) {
     throw new ErrorNegocio(404, MSG_NO_ENCONTRADA);
   }
 
-  // Solo se recupera la clave de cuentas activas de empresas activas (RN-29)
+  // Solo se recupera la clave de cuentas activas de empresas activas
   if (!cuentaHabilitada(usuario)) {
     throw new ErrorNegocio(403, MSG_NO_HABILITADA);
   }

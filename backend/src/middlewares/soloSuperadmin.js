@@ -1,14 +1,14 @@
 import { prisma } from '../lib/prisma.js';
 
-// Deja pasar solo al superadministrador. Va DESPUÉS de autenticar.
-// 1) El token debe ser de tipo "superadmin": un token de empresa nunca pasa.
-// 2) La cuenta debe seguir existiendo: un token firmado no basta (igual que soloEmpresa,
-//    que consulta la base en cada petición).
+// Deja pasar solo al superadministrador.
+// Se ejecuta después del middleware de autenticación.
+// Rechaza tokens que no sean de superadmin o tengan un ID inválido.
 export async function soloSuperadmin(req, res, next) {
   if (req.auth?.tipo !== 'superadmin' || !Number.isInteger(req.auth.id)) {
     return res.status(403).json({ error: 'Acceso no permitido' });
   }
 
+  // Comprueba que la cuenta siga existiendo, aunque el token sea válido.
   const cuenta = await prisma.superadministrador.findUnique({
     where: { id: req.auth.id },
     select: { id: true },

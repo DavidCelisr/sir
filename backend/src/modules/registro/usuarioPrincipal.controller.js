@@ -2,7 +2,7 @@ import * as service from './usuarioPrincipal.service.js';
 import { validarUsuarioPrincipal } from './usuarioPrincipal.validacion.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 
-// POST /api/registro/usuario-principal (RF-09, RF-10)
+// POST /api/registro/usuario-principal
 export async function crearUsuarioPrincipal(req, res) {
   const { errores, datos } = validarUsuarioPrincipal(req.body);
   if (errores.length > 0) return res.status(400).json({ errores });

@@ -55,16 +55,14 @@ ALTER TABLE "MovimientoPieza" ADD CONSTRAINT "MovimientoPieza_piezaId_fkey" FORE
 -- AddForeignKey
 ALTER TABLE "MovimientoPieza" ADD CONSTRAINT "MovimientoPieza_usuarioId_fkey" FOREIGN KEY ("usuarioId") REFERENCES "Usuario"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
--- reglas necesarias que Prisma no puede expresar y se implementan directamente en la base de datos.
+-- Reglas de integridad que se aplican directamente en la base de datos
 
--- Código único por empresa entre las piezas ACTIVAS, sin distinguir mayúsculas.
--- Una pieza eliminada libera su código. Las piezas sin código no chocan entre sí.
+-- Evitar códigos duplicados entre piezas activas de una misma empresa, sin distinguir mayúsculas
 CREATE UNIQUE INDEX "Pieza_codigo_unico_por_empresa"
   ON "Pieza" ("empresaId", lower("codigo"))
   WHERE "activo" = true AND "codigo" IS NOT NULL;
 
--- Las existencias, el mínimo y el precio nunca son negativos. La base de datos lo garantiza
--- aunque falle una validación del servicio.
+-- Impedir valores negativos en existencias, stock mínimo y precio.
 ALTER TABLE "Pieza"
   ADD CONSTRAINT "Pieza_unidades_no_negativas" CHECK ("unidades" >= 0),
   ADD CONSTRAINT "Pieza_stock_minimo_no_negativo" CHECK ("stockMinimo" >= 0),

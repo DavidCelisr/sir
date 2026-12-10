@@ -1,7 +1,5 @@
-// Textos fijos de la cotización. Viven AQUÍ (y no en el frontend) para que la pantalla de
-// impresión y el correo muestren exactamente lo mismo: el detalle los devuelve y el correo los usa.
-
-// texto legal. Debe ir completo y sin cambios en toda cotización entregada.
+// Textos comunes de la cotización, utilizados en el detalle, la impresión y el correo.
+// El texto legal debe conservarse completo y sin modificaciones.
 export const TEXTO_LEGAL =
   'La presente cotización corresponde a una estimación realizada con base en el diagnóstico y las ' +
   'condiciones conocidas al momento de su elaboración. Los valores y condiciones indicados corresponden ' +
