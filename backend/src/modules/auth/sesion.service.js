@@ -9,7 +9,7 @@ export async function obtenerSesion({ id, empresaId }) {
       nombre: true,
       nombreUsuario: true,
       rol: true,
-      correo: true, // lo muestra "Mi perfil"
+      correo: true,
       empresa: {
         select: {
           tipoAfiliacion: true,

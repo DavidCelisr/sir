@@ -35,18 +35,18 @@ ALTER TABLE "NotaCaso" ADD CONSTRAINT "NotaCaso_casoId_fkey" FOREIGN KEY ("casoI
 -- AddForeignKey
 ALTER TABLE "NotaCaso" ADD CONSTRAINT "NotaCaso_autorId_fkey" FOREIGN KEY ("autorId") REFERENCES "Usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- reglas de la gestión del caso que Prisma no puede expresar.
+-- Reglas de integridad para la gestión de casos.
 
--- 1. Certificación coherente: si está certificado lleva quién y cuándo; si no, ninguno de los dos
+-- 1. Garantizar la coherencia de los datos de certificación
 ALTER TABLE "Caso" ADD CONSTRAINT "Caso_certificacion_coherente" CHECK (
   ("certificado" AND "certificadoEn" IS NOT NULL AND "certificadoPorNombre" IS NOT NULL)
   OR (NOT "certificado" AND "certificadoEn" IS NULL AND "certificadoPorNombre" IS NULL)
 );
 
--- 2. Una entrada no puede estar vacía
+-- 2. Exigir que las notas tengan entre 1 y 2000 caracteres
 ALTER TABLE "NotaCaso" ADD CONSTRAINT "NotaCaso_texto_valido" CHECK (char_length(btrim("texto")) BETWEEN 1 AND 2000);
 
--- 3. «Lo realizado» y las notas son un historial: no se actualizan ni se eliminan, ni siquiera desde la base de datos
+-- 3. Impedir la modificación y eliminación de las entradas del historial
 CREATE FUNCTION "rechazar_cambios_nota_caso"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -58,7 +58,7 @@ CREATE TRIGGER "NotaCaso_inmutable"
   BEFORE UPDATE OR DELETE ON "NotaCaso"
   FOR EACH ROW EXECUTE FUNCTION "rechazar_cambios_nota_caso"();
 
--- 4. Un caso Cerrado o Cancelado no cambia de estado: un caso cancelado no se reabre y no hay anulación de cierres
+-- 4. Impedir cambios de estado en casos cerrados o cancelados.
 CREATE FUNCTION "proteger_estado_terminal_caso"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

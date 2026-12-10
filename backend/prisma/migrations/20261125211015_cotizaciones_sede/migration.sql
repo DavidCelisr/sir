@@ -12,8 +12,8 @@ CREATE INDEX "Cotizacion_empresaId_sedeId_idx" ON "Cotizacion"("empresaId", "sed
 -- AddForeignKey
 ALTER TABLE "Cotizacion" ADD CONSTRAINT "Cotizacion_sedeId_fkey" FOREIGN KEY ("sedeId") REFERENCES "Sede"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- o es una cotización NUEVA (con sede, su copia y sin ciudad del servicio) o una ANTERIOR (sin sede y con
--- ciudad del servicio). Nunca una mezcla. Las cotizaciones existentes ya cumplen la segunda forma.
+-- Garantizar la coherencia entre las cotizaciones nuevas y las anteriores.
+-- Las nuevas requieren sede y ubicación; las anteriores conservan la ciudad del servicio.
 ALTER TABLE "Cotizacion"
   ADD CONSTRAINT "Cotizacion_sede_coherente" CHECK (
     ("sedeId" IS NOT NULL AND "sedeNombre" IS NOT NULL AND "sedeDepartamento" IS NOT NULL

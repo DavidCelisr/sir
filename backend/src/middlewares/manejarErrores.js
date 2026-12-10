@@ -1,25 +1,24 @@
 import { ErrorNegocio } from '../lib/errores.js';
 
-// Rutas de la API que no existen: JSON en lugar de la página HTML de Express
+// Responde en JSON cuando una ruta de la API no existe.
 export function rutaNoEncontrada(req, res) {
   res.status(404).json({ error: 'Recurso no encontrado' });
 }
 
-// Los tokens viajan en la URL (consulta pública, invitaciones): no deben quedar escritos en los registros
+// Oculta los tokens de consulta pública e invitaciones en los registros.
 const ocultarTokens = (url) => url.replace(/(\/api\/(?:consulta|registro\/invitaciones)\/)[^/?]+/, '$1…');
 
-// Último middleware: todo error que ningún controller atrapó termina aquí (Express 5 envía hasta los errores
-// lanzados en funciones async). La respuesta es siempre JSON y NUNCA incluye el mensaje ni la traza de un error
-// inesperado: eso queda solo en el registro del servidor.
-// Express reconoce un manejador de errores por sus CUATRO parámetros: «next» debe quedar aunque no se use.
+// Middleware final para manejar errores no capturados por los controllers.
+// Las respuestas no exponen detalles internos de errores inesperados.
+// Express identifica este middleware por sus cuatro parámetros; next es obligatorio.
 export function manejarErrores(error, req, res, next) {
   if (res.headersSent) return next(error);
 
-  // Un error del negocio que se escapó de un controller conserva su código y su mensaje
+  // Conserva el código y mensaje de los errores de negocio.
   if (error instanceof ErrorNegocio) {
     return res.status(error.estado).json({ error: error.message });
   }
-  // Errores del lector de JSON (express.json): los causa el cliente, no el servidor
+  // Errores de formato o tamaño del JSON enviado por el cliente
   if (error.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'El cuerpo de la petición no es un JSON válido' });
   }

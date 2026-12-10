@@ -132,15 +132,15 @@ ALTER TABLE "FacturaLinea" ADD CONSTRAINT "FacturaLinea_facturaId_fkey" FOREIGN 
 -- AddForeignKey
 ALTER TABLE "FacturaLinea" ADD CONSTRAINT "FacturaLinea_piezaId_fkey" FOREIGN KEY ("piezaId") REFERENCES "Pieza"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- Reglas del cierre que Prisma no puede expresar.
+-- Reglas de integridad e inmutabilidad para el cierre de casos.
 
--- 1. Servicios: solo de servicio, con valor y descripción válidos
+-- 1. Validar el tipo, valor y descripción de los servicios.
 ALTER TABLE "ServicioCaso"
   ADD CONSTRAINT "ServicioCaso_tipo_servicio" CHECK ("tipo" <> 'PIEZA'),
   ADD CONSTRAINT "ServicioCaso_valor_positivo" CHECK ("valor" > 0),
   ADD CONSTRAINT "ServicioCaso_descripcion_valida" CHECK (char_length(btrim("descripcion")) BETWEEN 1 AND 200);
 
--- 2. Factura: importes coherentes. El IVA es EXACTAMENTE el porcentaje del subtotal, redondeado a 2 decimales.
+-- 2. Validar los importes y cálculos de las facturas
 ALTER TABLE "ContadorFactura" ADD CONSTRAINT "ContadorFactura_no_negativo" CHECK ("ultimo" >= 0);
 ALTER TABLE "Factura"
   ADD CONSTRAINT "Factura_numero_positivo" CHECK ("numero" > 0),
@@ -150,7 +150,7 @@ ALTER TABLE "Factura"
   ADD CONSTRAINT "Factura_iva_exacto" CHECK ("iva" = round("subtotal" * "ivaPorcentaje" / 100, 2)),
   ADD CONSTRAINT "Factura_total_exacto" CHECK ("total" = "subtotal" + "iva");
 
--- 3. Líneas de la factura: igual que las de la cotización
+-- 3. Validar las cantidades, precios y subtotales de las líneas de factura
 ALTER TABLE "FacturaLinea"
   ADD CONSTRAINT "FacturaLinea_cantidad_positiva" CHECK ("cantidad" >= 1),
   ADD CONSTRAINT "FacturaLinea_precio_positivo" CHECK ("precioUnitario" > 0),
@@ -160,8 +160,7 @@ ALTER TABLE "FacturaLinea"
   ),
   ADD CONSTRAINT "FacturaLinea_servicio_una_unidad" CHECK ("tipo" = 'PIEZA' OR "cantidad" = 1);
 
--- 4. Movimiento de pieza por cierre: lleva el caso y la factura juntos. No se compara "tipo" a propósito:
---    PostgreSQL no deja usar un valor de enum recién agregado dentro de la misma transacción en que se agregó.
+-- 4. Garantizar que los movimientos de cierre tengan asociados el caso y la factura
 ALTER TABLE "MovimientoPieza"
   ADD CONSTRAINT "MovimientoPieza_cierre_coherente" CHECK (("casoNumero" IS NULL) = ("facturaNumero" IS NULL)),
   ADD CONSTRAINT "MovimientoPieza_numeros_validos" CHECK (
@@ -169,7 +168,7 @@ ALTER TABLE "MovimientoPieza"
     AND ("facturaNumero" IS NULL OR "facturaNumero" > 0)
   );
 
--- 5. Inmutabilidad: una factura y sus líneas no se actualizan ni se eliminan, ni desde la base de datos
+-- 5. Impedir la modificación y eliminación de facturas y sus líneas
 CREATE FUNCTION "rechazar_cambios_factura"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

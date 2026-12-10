@@ -82,23 +82,21 @@ ALTER TABLE "Caso" ADD CONSTRAINT "Caso_creadoPorId_fkey" FOREIGN KEY ("creadoPo
 
 -- Reglas de los casos que Prisma no puede expresar.
 
--- 1. Numeración: de 1 a 99.999.999 (8 dígitos). La unicidad por empresa ya la da el índice (empresaId, numero).
+-- 1. Limitar la numeración de los casos a 8 dígitos.
 ALTER TABLE "ContadorCaso" ADD CONSTRAINT "ContadorCaso_no_negativo" CHECK ("ultimo" >= 0);
 ALTER TABLE "Caso" ADD CONSTRAINT "Caso_numero_8_digitos" CHECK ("numero" BETWEEN 1 AND 99999999);
 
--- 2. Un solo caso NO cancelado por cotización y empresa. Un caso cerrado sigue contando como no cancelado.
---    Si el caso se cancela, se puede crear otro desde la misma cotización.
+-- 2. Permitir un solo caso no cancelado por cotización y empresa.
 CREATE UNIQUE INDEX "Caso_un_caso_activo_por_cotizacion"
   ON "Caso" ("empresaId", "cotizacionId")
   WHERE "cotizacionId" IS NOT NULL AND "estado" <> 'CANCELADO';
 
--- 3. Origen coherente con la cotización: desde cotización siempre la tiene; desde cero nunca.
+-- 3. Validar que el origen del caso corresponda con su cotización.
 ALTER TABLE "Caso" ADD CONSTRAINT "Caso_origen_coherente" CHECK (
   ("origen" = 'COTIZACION' AND "cotizacionId" IS NOT NULL)
   OR ("origen" = 'PLATAFORMA' AND "cotizacionId" IS NULL)
 );
 
--- 4. Serial del equipo: un caso creado desde cero lo exige. Uno desde cotización puede nacer sin él
---    (se completa en los detalles del caso). Si existe, no puede ser un valor vacío.
+-- 4. Exigir el serial en casos creados desde la plataforma y validar su longitud cuando exista.
 ALTER TABLE "Caso" ADD CONSTRAINT "Caso_serial_requerido" CHECK ("origen" = 'COTIZACION' OR "serial" IS NOT NULL);
 ALTER TABLE "Caso" ADD CONSTRAINT "Caso_serial_no_vacio" CHECK ("serial" IS NULL OR char_length(btrim("serial")) >= 3);

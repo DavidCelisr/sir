@@ -1,5 +1,4 @@
-// Cómo se explica cada estado al cliente. Se muestra el nombre REAL del estado de SIR, con una frase breve y
-// sencilla. No hay estados adicionales ni una clasificación paralela.
+// Etiquetas y explicaciones de los estados de SIR para la consulta pública
 export const ESTADOS_PUBLICOS = {
   NUEVO: { etiqueta: 'Nuevo', explicacion: 'Recibimos su equipo y el caso fue registrado.' },
   REVISION: { etiqueta: 'Revisión', explicacion: 'Estamos revisando su equipo.' },

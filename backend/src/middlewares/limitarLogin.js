@@ -1,28 +1,27 @@
-// Límite de intentos FALLIDOS de login, EN MEMORIA y sin dependencias (el mismo enfoque del limitador de la
-// consulta pública). Sirve para UNA sola instancia del servidor: con varias, cada una llevaría su propia cuenta.
-// Cada limitador lleva dos contadores, en una ventana fija:
-//   - por IP + usuario: frena a quien intenta adivinar la clave de UNA cuenta;
-//   - por IP: frena a quien prueba muchas cuentas distintas.
-// Un intento se cuenta al LLEGAR la petición (así, 50 peticiones simultáneas no esquivan el límite) y se devuelve
-// si el resultado no fue «credenciales incorrectas» (401). Un login correcto reinicia el contador de IP + usuario.
-// La IP sale de lib/ipCliente.js: detrás de Railway, de X-Real-IP; si no, todos compartirían la IP del proxy.
-// VALORES PROVISIONALES: no figuran en la documentación y falta confirmarlos.
+// Limita los intentos fallidos de login mediante contadores en memoria.
+// Usa dos contadores: IP + usuario y solo IP, para controlar intentos contra una cuenta
+// y pruebas contra múltiples cuentas.
+// Los intentos se cuentan al recibir la petición y se descuentan al finalizar,
+// excepto cuando la respuesta es 401 por credenciales incorrectas.
+// Funciona para una sola instancia del servidor. Cada instancia mantiene sus propios contadores.
+// La IP se obtiene de lib/ipCliente.js para identificar correctamente al cliente detrás de Railway.
+// VALORES PROVISIONALES: pendientes de confirmar.
 import { ipCliente } from '../lib/ipCliente.js';
 
 const VENTANA_MS = 15 * 60_000;
 const MAX_POR_USUARIO = 5;
 const MAX_POR_IP = 20;
-const MAX_ENTRADAS = 10_000; // tope de memoria por contador: al llenarse, se descartan las más antiguas
+const MAX_ENTRADAS = 10_000; // Límite de entradas por contador; se descartan las más antiguas al superarlo
 
 export function crearLimitadorLogin({ ventanaMs = VENTANA_MS, maxPorUsuario = MAX_POR_USUARIO, maxPorIp = MAX_POR_IP } = {}) {
   const porUsuario = new Map(); // "ip|usuario" -> { inicio, cuenta }
   const porIp = new Map(); // ip -> { inicio, cuenta }
 
-  // Cuenta un intento en la ventana vigente de la clave, o abre una ventana nueva
+  // Obtiene el contador vigente o inicia una nueva ventana.
   function tomar(almacen, clave, ahora) {
     let entrada = almacen.get(clave);
     if (!entrada || ahora - entrada.inicio >= ventanaMs) {
-      almacen.delete(clave); // se vuelve a insertar al final: el Map recuerda el orden de inserción
+      almacen.delete(clave);
       entrada = { inicio: ahora, cuenta: 0 };
       almacen.set(clave, entrada);
       while (almacen.size > MAX_ENTRADAS) almacen.delete(almacen.keys().next().value);
@@ -34,7 +33,7 @@ export function crearLimitadorLogin({ ventanaMs = VENTANA_MS, maxPorUsuario = MA
   return function limitarLogin(req, res, next) {
     const ahora = Date.now();
     const ip = ipCliente(req);
-    // El usuario se recorta: el cuerpo puede traer un texto enorme y no debe llenar la memoria
+    // Limita la longitud del usuario para evitar entradas excesivas en memoria.
     const usuario = typeof req.body?.nombreUsuario === 'string' ? req.body.nombreUsuario.slice(0, 60) : '';
     const claveUsuario = `${ip}|${usuario}`;
 
@@ -53,20 +52,20 @@ export function crearLimitadorLogin({ ventanaMs = VENTANA_MS, maxPorUsuario = MA
         .json({ error: `Demasiados intentos fallidos. Intente de nuevo en ${Math.ceil(segundos / 60)} minuto(s).` });
     }
 
-    // Cuando se sabe el resultado: solo el 401 (credenciales incorrectas) queda contado
+    // Solo las respuestas 401 mantienen el intento contado
     res.on('finish', () => {
       if (res.statusCode === 401) return;
       if (eIp.cuenta > 0) eIp.cuenta -= 1;
       if (res.statusCode === 200) {
         if (porUsuario.get(claveUsuario) === eUsuario) porUsuario.delete(claveUsuario);
       } else if (eUsuario.cuenta > 0) {
-        eUsuario.cuenta -= 1; // 400, 403, 500…: no fue una clave equivocada
+        eUsuario.cuenta -= 1;
       }
     });
     next();
   };
 }
 
-// Un limitador por cada login: los intentos contra uno no gastan los del otro
+// Cada tipo de login tiene su propio contador independiente.
 export const limitarLoginEmpresa = crearLimitadorLogin();
 export const limitarLoginSuperadmin = crearLimitadorLogin();

@@ -81,9 +81,9 @@ ALTER TABLE "CotizacionLinea" ADD CONSTRAINT "CotizacionLinea_cotizacionId_fkey"
 -- AddForeignKey
 ALTER TABLE "CotizacionLinea" ADD CONSTRAINT "CotizacionLinea_piezaId_fkey" FOREIGN KEY ("piezaId") REFERENCES "Pieza"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- reglas que Prisma no puede expresar.
+-- Reglas de integridad e inmutabilidad aplicadas directamente en la base de datos.
 
--- 1. Valores coherentes. La base de datos los exige aunque falle una validación del servicio.
+-- 1. Validar los valores de contadores, cotizaciones y sus líneas.
 ALTER TABLE "ContadorCotizacion"
   ADD CONSTRAINT "ContadorCotizacion_no_negativo" CHECK ("ultimo" >= 0);
 
@@ -96,15 +96,14 @@ ALTER TABLE "CotizacionLinea"
   ADD CONSTRAINT "CotizacionLinea_cantidad_positiva" CHECK ("cantidad" >= 1),
   ADD CONSTRAINT "CotizacionLinea_precio_positivo" CHECK ("precioUnitario" > 0),
   ADD CONSTRAINT "CotizacionLinea_subtotal_exacto" CHECK ("subtotal" = "cantidad" * "precioUnitario"),
-  -- una línea de pieza apunta a una pieza; una de servicio, no
+  -- Las líneas de pieza requieren una pieza asociada; las de servicio no
   ADD CONSTRAINT "CotizacionLinea_pieza_coherente" CHECK (
     ("tipo" = 'PIEZA' AND "piezaId" IS NOT NULL) OR ("tipo" <> 'PIEZA' AND "piezaId" IS NULL)
   ),
-  -- un servicio es una sola unidad
+  -- Las líneas de servicio deben tener cantidad igual a uno
   ADD CONSTRAINT "CotizacionLinea_servicio_una_unidad" CHECK ("tipo" = 'PIEZA' OR "cantidad" = 1);
 
--- 2. Inmutabilidad: una cotización y sus líneas no se pueden actualizar ni eliminar.
---    Vale aunque alguien llegue directamente a la base de datos, sin pasar por el servidor.
+-- 2. Impedir la modificación y eliminación de cotizaciones y sus líneas
 CREATE FUNCTION "rechazar_cambios_cotizacion"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

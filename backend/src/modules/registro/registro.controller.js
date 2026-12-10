@@ -2,7 +2,7 @@ import * as service from './registro.service.js';
 import { validarRegistro } from './registro.validacion.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 
-// GET /api/registro/invitaciones/:token (RF-06)
+// GET /api/registro/invitaciones/:token
 export async function validarInvitacion(req, res) {
   const invitacion = await service.buscarInvitacionVigente(req.params.token);
   if (!invitacion) {
@@ -11,7 +11,7 @@ export async function validarInvitacion(req, res) {
   res.json({ valida: true });
 }
 
-// POST /api/registro/empresas (RF-06, RF-07)
+// POST /api/registro/empresas
 export async function registrarEmpresa(req, res) {
   // Primero se valida el formato; nada toca la base si hay errores
   const { errores, token, empresa, responsable } = validarRegistro(req.body);

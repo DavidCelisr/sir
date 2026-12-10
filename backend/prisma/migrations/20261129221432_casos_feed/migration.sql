@@ -41,19 +41,19 @@ ALTER TABLE "EventoCaso" ADD CONSTRAINT "EventoCaso_propietarioNuevoId_fkey" FOR
 -- AddForeignKey
 ALTER TABLE "EventoCaso" ADD CONSTRAINT "EventoCaso_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "Usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- Reglas del Feed que Prisma no puede expresar.
+-- Reglas de integridad e inmutabilidad para el historial de casos.
 
--- 1. Un cambio de propietario lleva los nombres de entonces y siempre cambia algo
+-- 1. Exigir los datos del cambio de propietario y que sea diferente.
 ALTER TABLE "EventoCaso" ADD CONSTRAINT "EventoCaso_cambio_completo" CHECK (
   "tipo" <> 'CAMBIO_PROPIETARIO'
   OR ("propietarioAnteriorNombre" IS NOT NULL AND "propietarioNuevoNombre" IS NOT NULL
       AND "propietarioAnteriorId" IS DISTINCT FROM "propietarioNuevoId")
 );
 
--- 2. Una cancelación lleva su motivo
+-- 2. Exigir un motivo para las cancelaciones.
 ALTER TABLE "EventoCaso" ADD CONSTRAINT "EventoCaso_cancelacion_con_motivo" CHECK ("tipo" <> 'CANCELACION' OR "motivo" IS NOT NULL);
 
--- 3. El Feed es un historial: no se actualiza ni se elimina, ni siquiera desde la base de datos
+-- 3. Impedir la modificación y eliminación de eventos del historial.
 CREATE FUNCTION "rechazar_cambios_evento_caso"() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN

@@ -83,7 +83,7 @@ export function validarCambioPassword(body = {}) {
 const ROLES = Object.values(RolUsuario);
 
 // Filtro del listado: ?rol=TECNICO. Sin rol, se listan todos. Es lo único que se filtra:
-// no hay filtro por estado porque no se manejan desactivaciones (D-21).
+// no hay filtro por estado porque no se manejan desactivaciones.
 export function validarFiltroUsuarios(query = {}) {
   const { rol } = query;
   const errores = [];

@@ -5,7 +5,7 @@ import { ErrorNegocio } from '../../lib/errores.js';
 export async function login(req, res) {
   const { nombreUsuario, password } = req.body ?? {};
 
-  // typeof evita que envíen un objeto en lugar de un texto y manipulen la consulta
+  // Verifica que el valor sea texto y evita recibir objetos en la consulta.
   if (typeof nombreUsuario !== 'string' || typeof password !== 'string' || !nombreUsuario || !password) {
     return res.status(400).json({ error: 'nombreUsuario y password son obligatorios' });
   }

@@ -3,11 +3,11 @@ import jwt from 'jsonwebtoken';
 import { prisma } from '../../lib/prisma.js';
 import { ErrorNegocio } from '../../lib/errores.js';
 
-// Hash de relleno: si el usuario no existe se compara contra este, para que la
-// respuesta tarde lo mismo y no se pueda deducir qué usuarios existen.
+// Hash usado cuando el usuario no existe para evitar diferencias de tiempo
+// que permitan identificar qué usuarios están registrados.
 const HASH_FALSO = bcrypt.hashSync('clave-que-nadie-usa', 12);
 
-// login de los usuarios de empresa
+// Autentica usuarios de empresa.
 export async function login(nombreUsuario, password) {
   const usuario = await prisma.usuario.findUnique({
     where: { nombreUsuario },
@@ -16,24 +16,23 @@ export async function login(nombreUsuario, password) {
 
   const claveCorrecta = await bcrypt.compare(password, usuario ? usuario.passwordHash : HASH_FALSO);
 
-  // Mismo mensaje para usuario inexistente y clave incorrecta
+  // Evita revelar si el usuario existe o si la contraseña es incorrecta.
   if (!usuario || !claveCorrecta) {
     throw new ErrorNegocio(401, 'Credenciales incorrectas');
   }
 
-  // Solo se llega aquí con la clave correcta. Respuestas PROVISIONALES
+  // Verifica que la cuenta y la empresa estén activas.
   if (!usuario.activo) throw new ErrorNegocio(403, 'La cuenta está desactivada');
   if (usuario.empresa.estado !== 'ACTIVA') throw new ErrorNegocio(403, 'La empresa está inactiva');
 
-  // Token de empresa: lleva tipo, rol y empresaId. El empresaId sale
-  // de la base de datos, nunca de lo que envía el cliente.
+  // El token contiene los datos de la empresa obtenidos de la base de datos.
   const token = jwt.sign(
     { tipo: 'empresa', rol: usuario.rol, empresaId: usuario.empresaId },
     process.env.JWT_SECRET,
     { subject: String(usuario.id), expiresIn: process.env.JWT_EXPIRES_IN || '8h' },
   );
 
-  // El frontend usa nombre y rol para mostrar las opciones del menú
+  // Datos utilizados por el frontend para mostrar las opciones del menú.
   return {
     token,
     usuario: { nombre: usuario.nombre, nombreUsuario: usuario.nombreUsuario, rol: usuario.rol },

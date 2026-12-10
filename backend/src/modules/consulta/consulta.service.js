@@ -7,10 +7,9 @@ import { ESTADOS_PUBLICOS, MENSAJE_NO_ENCONTRADO } from './consulta.texto.js';
 // la consulta a PostgreSQL, y el mensaje de error distinguiría «mal formado» de «no existe».
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-// Consulta pública. Devuelve SOLO lo que el cliente puede ver: estado actual, fecha y hora de apertura,
-// nombre de la empresa y la sede. Nunca el número de caso, propietario, diagnóstico, serial, notas, materiales,
-// servicios, valores, factura, datos del cliente ni el historial. Solo LEE; no depende de que la empresa esté activa.
-// Un token mal formado y uno inexistente responden exactamente igual.
+// Consulta pública de solo lectura. Devuelve únicamente el estado del caso,
+// la fecha de apertura, la empresa y la sede, sin exponer información interna.
+// Los tokens inválidos e inexistentes reciben la misma respuesta.
 export async function consultarCaso(token) {
   if (!UUID_V4.test(token)) throw new ErrorNegocio(404, MENSAJE_NO_ENCONTRADO);
 

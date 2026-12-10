@@ -11,12 +11,12 @@ import { casoAbierto, nombreDe } from './casos.bloqueo.js';
 const { Prisma } = prismaClient;
 const { Decimal } = Prisma;
 
-// IVA automático según el tipo de afiliación (RN-26, D-47): jurídica 19 %, natural 0 %. Sin pantalla de configuración.
+// IVA automático según el tipo de afiliación: jurídica 19 %, natural 0 %.
 const porcentajeIva = (tipoAfiliacion) => new Decimal(tipoAfiliacion === 'PERSONA_JURIDICA' ? 19 : 0);
 
-// Quién puede cerrar: SOLO el propietario actual. Un Técnico necesita la certificación; el
-// Administrador y el Técnico Líder propietarios cierran directamente, sin escalar ni certificar.
-// Devuelve null si puede, o { estado, mensaje }.
+// Solo el propietario actual puede cerrar el caso.
+// El Técnico necesita certificación; el Administrador y el Técnico Líder no.
+// Devuelve null si puede cerrar o un objeto con estado y mensaje si no puede.
 function reglaDelCierre(caso, usuarioId, rol) {
   if (caso.propietarioId === null) return { estado: 403, mensaje: 'El caso no tiene propietario: asígnelo a alguien antes de cerrarlo' };
   if (caso.propietarioId !== usuarioId) return { estado: 403, mensaje: 'Solo el propietario actual del caso puede cerrarlo' };
@@ -26,8 +26,8 @@ function reglaDelCierre(caso, usuarioId, rol) {
   return null;
 }
 
-// Arma lo que se cobra: materiales y servicios del caso, con subtotal, IVA y total, y las existencias que faltarían.
-// 'db' es el cliente de Prisma o el de una transacción (en el cierre las piezas ya están bloqueadas).
+// Calcula los materiales, servicios, subtotal, IVA, total y existencias requeridas.
+// Recibe el cliente de Prisma o una transacción; durante el cierre, las piezas ya están bloqueadas.
 async function armar(db, empresaId, casoId) {
   const materiales = await db.materialCaso.findMany({ where: { casoId, empresaId }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }] });
   const servicios = await db.servicioCaso.findMany({ where: { casoId, empresaId }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }] });
@@ -70,10 +70,10 @@ const aLinea = (l) => ({
   precioUnitario: l.precioUnitario.toString(), subtotal: l.subtotal.toString(),
 });
 
-// ---------- Resumen para el modal de confirmación ----------
+// ---------- Resumen de cierre ----------
 
-// Lo que muestra el modal antes de cerrar: materiales, servicios, subtotal, IVA, total, advertencias de stock y
-// los BLOQUEOS que hoy impedirían el cierre. Lo calcula el servidor. Lo leen los tres roles; cerrar es otra cosa.
+// Calcula los valores del cierre y las condiciones que impedirían realizarlo.
+// Disponible para los tres roles; no ejecuta el cierre.
 export async function obtenerResumenCierre({ empresaId, usuarioId, rol }, id) {
   const caso = await prisma.caso.findFirst({ where: { id, empresaId } });
   if (!caso) throw new ErrorNegocio(404, 'Caso no encontrado');

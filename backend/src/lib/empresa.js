@@ -1,7 +1,6 @@
 import { prisma } from './prisma.js';
 
-// Nombre de la empresa para los correos: la razón social (persona jurídica) o el nombre del titular
-// (persona natural). Misma regla que la sesión y las cotizaciones.
+// Obtener el nombre de la empresa según su tipo de afiliación.
 export async function nombreDeEmpresa(empresaId) {
   const empresa = await prisma.empresa.findUnique({
     where: { id: empresaId },

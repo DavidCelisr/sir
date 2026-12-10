@@ -43,21 +43,19 @@ ALTER TABLE "MaterialCaso" ADD CONSTRAINT "MaterialCaso_piezaId_fkey" FOREIGN KE
 -- AddForeignKey
 ALTER TABLE "MaterialCaso" ADD CONSTRAINT "MaterialCaso_agregadoPorId_fkey" FOREIGN KEY ("agregadoPorId") REFERENCES "Usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- Reglas de los materiales y del Feed que Prisma no puede expresar.
+-- Reglas de integridad para los materiales y eventos de casos.
 
--- 1. Valores coherentes
+-- 1. Validar cantidades, precios y subtotales de los materiales.
 ALTER TABLE "MaterialCaso"
   ADD CONSTRAINT "MaterialCaso_cantidad_valida" CHECK ("cantidad" BETWEEN 1 AND 10000),
   ADD CONSTRAINT "MaterialCaso_precio_positivo" CHECK ("precioUnitario" > 0),
   ADD CONSTRAINT "MaterialCaso_subtotal_exacto" CHECK ("subtotal" = "cantidad" * "precioUnitario");
 
--- 2. Una sola línea por pieza y precio en cada caso: agregar la misma pieza al mismo precio suma a la línea
+-- 2. Evitar líneas duplicadas para una misma pieza y precio dentro de un caso.
 CREATE UNIQUE INDEX "MaterialCaso_una_linea_por_pieza_y_precio"
   ON "MaterialCaso" ("casoId", "piezaId", "precioUnitario");
 
--- 3. Un cambio de estado lleva el estado nuevo y cambia algo; los demás eventos no lo llevan.
---    Se compara "tipo" como texto a propósito: PostgreSQL no deja usar un valor de enum recién agregado
---    dentro de la misma transacción en que se agregó.
+-- 3. Exigir el estado nuevo en los cambios de estado y evitarlo en los demás eventos.
 ALTER TABLE "EventoCaso" ADD CONSTRAINT "EventoCaso_estado_coherente" CHECK (
   ("tipo"::text = 'CAMBIO_ESTADO' AND "estadoNuevo" IS NOT NULL AND "estadoNuevo" <> "estadoCaso")
   OR ("tipo"::text <> 'CAMBIO_ESTADO' AND "estadoNuevo" IS NULL)

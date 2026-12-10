@@ -27,9 +27,9 @@ ALTER TABLE "Notificacion" ADD CONSTRAINT "Notificacion_empresaId_fkey" FOREIGN 
 -- AddForeignKey
 ALTER TABLE "Notificacion" ADD CONSTRAINT "Notificacion_usuarioId_fkey" FOREIGN KEY ("usuarioId") REFERENCES "Usuario"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- Reglas de las notificaciones que Prisma no puede expresar.
+-- Reglas de integridad para las notificaciones.
 ALTER TABLE "Notificacion"
   ADD CONSTRAINT "Notificacion_pieza_valida" CHECK (char_length(btrim("pieza")) BETWEEN 1 AND 80),
   ADD CONSTRAINT "Notificacion_caso_valido" CHECK ("casoNumero" BETWEEN 1 AND 99999999);
--- El límite de 20 por usuario lo aplica el servicio en la misma transacción: ninguna restricción puede expresarlo.
--- Sin disparador de inmutabilidad: las notificaciones se marcan como leídas y se eliminan.
+-- El límite de 20 notificaciones por usuario se controla desde el servicio.
+-- Las notificaciones permiten actualizar su lectura y eliminarlas.
