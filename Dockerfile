@@ -20,7 +20,9 @@ COPY backend/package.json backend/package-lock.json ./
 # Se instalan también las dependencias de desarrollo: el comando «prisma» (migraciones) vive ahí
 RUN npm ci
 COPY backend/ ./
-RUN npx prisma generate
+# prisma.config exige DATABASE_URL incluso para generar el cliente; «generate» no se conecta,
+# así que basta un valor de relleno solo en este paso (la real la pone Railway al arrancar)
+RUN DATABASE_URL="postgresql://relleno:relleno@localhost:5432/relleno" npx prisma generate
 # El backend busca la página en ../frontend/dist (ver src/lib/servirFrontend.js)
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 ENV NODE_ENV=production
