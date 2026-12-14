@@ -301,6 +301,7 @@ export async function enviarCotizacion({ empresaId }, id) {
       para,
       asunto: `Cotización ${detalle.codigo}`,
       texto: textoDelCorreo(detalle, nombreEmpresa || 'SIR'),
+      critico: true,
     });
   } catch (error) {
     // Aquí enviar ES el propósito de la acción: si falla, se informa (no se silencia)

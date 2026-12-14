@@ -103,19 +103,12 @@ export async function solicitarCodigo(nombreUsuario) {
     throw error;
   }
 
-  // Fuera de la transacción: si el correo falla, el código ya existe
-  try {
-    await enviarCorreo({
-      para: usuario.correo,
-      asunto: 'Código de recuperación de contraseña del SIR',
-      texto: `Su código es: ${codigo}\nVence en ${VIGENCIA_MINUTOS} minutos. Si no lo solicitó, ignore este mensaje.`,
-    });
-  } catch (error) {
-    console.error(
-      'No se pudo enviar el código de recuperación:',
-      error.message
-    );
-  }
+  // El código ya fue generado; si falla el envío, se informa el error para evitar confirmar una recuperación que el usuario no recibió.
+  await enviarCorreo({
+    para: usuario.correo,
+    asunto: 'Código de recuperación de contraseña del SIR',
+    texto: `Su código es: ${codigo}\nVence en ${VIGENCIA_MINUTOS} minutos. Si no lo solicitó, ignore este mensaje.`,
+  });
 
   return {
     enviado: true,
