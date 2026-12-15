@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import Campo from '../../components/Campo.jsx'
+import { User, KeyRound, Lock, Loader2, ArrowRight } from 'lucide-react'
+import CampoLogin from '../../components/login/CampoLogin.jsx'
 import { llamarApi } from '../../api/cliente.js'
 
 // el backend ignora una nueva solicitud si la anterior fue hace menos de 60 s.
@@ -131,66 +132,69 @@ export default function RecuperarPassword({ onTerminado, onVolver }) {
   const alEnviar = { usuario: enviarUsuario, codigo: enviarCodigo, password: enviarPassword }[paso]
 
   return (
-    <section>
-      <h2>Recuperar contraseña</h2>
-      <p>Paso {numeroPaso} de 3</p>
+    <div>
+      <p className="login-paso" style={{ marginBottom: 16 }}>Paso {numeroPaso} de 3</p>
 
-      <form noValidate onSubmit={alEnviar}>
+      <form noValidate onSubmit={alEnviar} className="login-form">
         {paso === 'usuario' && (
           <>
-            <p>Ingrese su usuario. Enviaremos un código de verificación al correo registrado.</p>
-            <Campo etiqueta="Usuario" nombre="nombreUsuario" valor={datos.nombreUsuario}
-              onCambio={cambiar} autoComplete="username" error={errores.nombreUsuario} />
+            <p className="login-subtitulo" style={{ marginTop: 0 }}>Ingrese su usuario. Enviaremos un código de verificación al correo registrado.</p>
+            <CampoLogin etiqueta="Usuario" nombre="nombreUsuario" valor={datos.nombreUsuario}
+              onCambio={cambiar} Icono={User} autoComplete="username" error={errores.nombreUsuario} />
           </>
         )}
 
         {paso === 'codigo' && (
           <>
-            {info && <div className="info" role="status">{info}</div>}
-            <Campo etiqueta="Código de verificación" nombre="codigo" valor={datos.codigo}
-              onCambio={soloDigitos(cambiar)} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
+            {info && <div className="login-info" role="status">{info}</div>}
+            <CampoLogin etiqueta="Código de verificación" nombre="codigo" valor={datos.codigo}
+              onCambio={soloDigitos(cambiar)} Icono={KeyRound} inputMode="numeric" maxLength={6} autoComplete="one-time-code"
               ayuda="Código de 6 dígitos. Vence a los 10 minutos." error={errores.codigo} />
           </>
         )}
 
         {paso === 'password' && (
           <>
-            <p>Usuario: <strong>{datos.nombreUsuario.trim()}</strong></p>
-            <Campo etiqueta="Nueva contraseña" nombre="passwordNueva" tipo="password" valor={datos.passwordNueva}
-              onCambio={cambiar} autoComplete="new-password" error={errores.passwordNueva} />
-            <Campo etiqueta="Confirmar nueva contraseña" nombre="confirmacionPassword" tipo="password"
-              valor={datos.confirmacionPassword} onCambio={cambiar} autoComplete="new-password"
+            <p className="login-subtitulo" style={{ marginTop: 0 }}>Usuario: <strong>{datos.nombreUsuario.trim()}</strong></p>
+            <CampoLogin etiqueta="Nueva contraseña" nombre="passwordNueva" tipo="password" valor={datos.passwordNueva}
+              onCambio={cambiar} Icono={Lock} autoComplete="new-password" error={errores.passwordNueva} />
+            <CampoLogin etiqueta="Confirmar nueva contraseña" nombre="confirmacionPassword" tipo="password"
+              valor={datos.confirmacionPassword} onCambio={cambiar} Icono={Lock} autoComplete="new-password"
               error={errores.confirmacionPassword} />
           </>
         )}
 
         {erroresServidor.length > 0 && (
-          <div className="alerta" role="alert">
+          <div className="login-alerta" role="alert">
             <ul>{erroresServidor.map((m) => <li key={m}>{m}</li>)}</ul>
           </div>
         )}
 
-        <div className="acciones">
-          {paso === 'usuario' ? (
-            <button type="button" onClick={onVolver} disabled={enviando}>Volver a iniciar sesión</button>
-          ) : (
-            <button type="button" onClick={atras} disabled={enviando}>Atrás</button>
-          )}
-
-          {paso === 'codigo' && (
-            <button type="button" onClick={reenviar} disabled={enviando || restantes > 0}>
-              {restantes > 0 ? `Reenviar código (${restantes} s)` : 'Reenviar código'}
-            </button>
-          )}
-
+        <div className="login-acciones">
           {/* Desactivado mientras envía: evita pedir o cambiar dos veces con un doble clic */}
-          <button type="submit" disabled={enviando}>
-            {paso === 'usuario' && (enviando ? 'Enviando…' : 'Enviar código')}
+          <button type="submit" className="login-boton" disabled={enviando}>
+            {enviando && <Loader2 className="login-boton-cargando" aria-hidden="true" />}
+            {paso === 'usuario' && (enviando ? 'Enviando...' : 'Enviar código')}
             {paso === 'codigo' && 'Continuar'}
-            {paso === 'password' && (enviando ? 'Cambiando…' : 'Cambiar contraseña')}
+            {paso === 'password' && (enviando ? 'Cambiando...' : 'Cambiar contraseña')}
+            {!enviando && <ArrowRight className="login-boton-flecha" aria-hidden="true" />}
           </button>
+
+          <div className="login-acciones-fila">
+            {paso === 'usuario' ? (
+              <button type="button" className="login-boton-secundario" onClick={onVolver} disabled={enviando}>Volver a iniciar sesión</button>
+            ) : (
+              <button type="button" className="login-boton-secundario" onClick={atras} disabled={enviando}>Atrás</button>
+            )}
+
+            {paso === 'codigo' && (
+              <button type="button" className="login-boton-secundario" onClick={reenviar} disabled={enviando || restantes > 0}>
+                {restantes > 0 ? `Reenviar código (${restantes} s)` : 'Reenviar código'}
+              </button>
+            )}
+          </div>
         </div>
       </form>
-    </section>
+    </div>
   )
 }

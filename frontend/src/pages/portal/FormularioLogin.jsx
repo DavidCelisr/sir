@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import Campo from '../../components/Campo.jsx'
+import { User, Lock, Loader2, ArrowRight } from 'lucide-react'
+import CampoLogin from '../../components/login/CampoLogin.jsx'
 import { llamarApi } from '../../api/cliente.js'
 import { useSesion } from '../../auth/SesionContext.jsx'
 
@@ -41,22 +42,24 @@ export default function FormularioLogin({ onOlvido }) {
   }
 
   return (
-    <form noValidate onSubmit={enviar}>
-      <Campo etiqueta="Usuario" nombre="nombreUsuario" valor={datos.nombreUsuario} onCambio={cambiar}
-        autoComplete="username" error={errores.nombreUsuario} />
-      <Campo etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password} onCambio={cambiar}
-        autoComplete="current-password" error={errores.password} />
-
-      {errorServidor && <div className="alerta" role="alert">{errorServidor}</div>}
-
-      <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</button>
-      </div>
+    <form noValidate onSubmit={enviar} className="login-form">
+      <CampoLogin etiqueta="Usuario" nombre="nombreUsuario" valor={datos.nombreUsuario} onCambio={cambiar}
+        Icono={User} placeholder="Tu nombre de usuario" autoComplete="username" error={errores.nombreUsuario} />
 
       {/* RF-11: todos los usuarios pueden recuperar su contraseña */}
-      <p>
-        <button type="button" className="enlace" onClick={onOlvido}>Olvidé mi contraseña</button>
-      </p>
+      <CampoLogin etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password} onCambio={cambiar}
+        Icono={Lock} placeholder="••••••••" autoComplete="current-password" error={errores.password}
+        accion={<button type="button" className="login-enlace" onClick={onOlvido}>¿Olvidaste tu contraseña?</button>} />
+
+      {errorServidor && <div className="login-alerta" role="alert">{errorServidor}</div>}
+
+      <button type="submit" className="login-boton" disabled={enviando}>
+        {enviando ? (
+          <><Loader2 className="login-boton-cargando" aria-hidden="true" />Iniciando sesión...</>
+        ) : (
+          <>Iniciar sesión<ArrowRight className="login-boton-flecha" aria-hidden="true" /></>
+        )}
+      </button>
     </form>
   )
 }

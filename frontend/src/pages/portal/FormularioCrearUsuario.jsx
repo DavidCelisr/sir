@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import Campo from '../../components/Campo.jsx'
+import { FileText, Hash, User, Lock, Loader2, ArrowRight } from 'lucide-react'
+import CampoLogin from '../../components/login/CampoLogin.jsx'
 import { llamarApi } from '../../api/cliente.js'
 import { TIPOS_DOCUMENTO, etiquetaNumero } from '../../constants/tiposDocumento.js'
 
@@ -61,29 +62,31 @@ export default function FormularioCrearUsuario({ onCreado }) {
   }
 
   return (
-    <form noValidate onSubmit={enviar}>
-      <p>Diligencia los datos de la Empresa a la que estás vinculado.</p>
-
-      <Campo etiqueta="Tipo de identificación de la empresa" nombre="tipoDocumento" valor={datos.tipoDocumento}
-        onCambio={cambiar} opciones={OPCIONES} error={errores.tipoDocumento} />
-      <Campo etiqueta={etiquetaNumero(datos.tipoDocumento)} nombre="numeroDocumento" valor={datos.numeroDocumento}
-        onCambio={cambiar} error={errores.numeroDocumento} />
-      <Campo etiqueta="Nombre de usuario" nombre="nombreUsuario" valor={datos.nombreUsuario}
-        onCambio={cambiar} autoComplete="username" error={errores.nombreUsuario} />
-      <Campo etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password}
-        onCambio={cambiar} autoComplete="new-password" error={errores.password} />
-      <Campo etiqueta="Confirmar contraseña" nombre="confirmacionPassword" tipo="password" valor={datos.confirmacionPassword}
-        onCambio={cambiar} autoComplete="new-password" error={errores.confirmacionPassword} />
+    <form noValidate onSubmit={enviar} className="login-form">
+      <CampoLogin etiqueta="Tipo de identificación de la empresa" nombre="tipoDocumento" valor={datos.tipoDocumento}
+        onCambio={cambiar} Icono={FileText} opciones={OPCIONES} error={errores.tipoDocumento} />
+      <CampoLogin etiqueta={etiquetaNumero(datos.tipoDocumento)} nombre="numeroDocumento" valor={datos.numeroDocumento}
+        onCambio={cambiar} Icono={Hash} error={errores.numeroDocumento} />
+      <CampoLogin etiqueta="Nombre de usuario" nombre="nombreUsuario" valor={datos.nombreUsuario}
+        onCambio={cambiar} Icono={User} autoComplete="username" error={errores.nombreUsuario} />
+      <CampoLogin etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password}
+        onCambio={cambiar} Icono={Lock} autoComplete="new-password" error={errores.password} />
+      <CampoLogin etiqueta="Confirmar contraseña" nombre="confirmacionPassword" tipo="password" valor={datos.confirmacionPassword}
+        onCambio={cambiar} Icono={Lock} autoComplete="new-password" error={errores.confirmacionPassword} />
 
       {erroresServidor.length > 0 && (
-        <div className="alerta" role="alert">
+        <div className="login-alerta" role="alert">
           <ul>{erroresServidor.map((m) => <li key={m}>{m}</li>)}</ul>
         </div>
       )}
 
-      <div className="acciones">
-        <button type="submit" disabled={enviando}>{enviando ? 'Creando…' : 'Crear cuenta'}</button>
-      </div>
+      <button type="submit" className="login-boton" disabled={enviando}>
+        {enviando ? (
+          <><Loader2 className="login-boton-cargando" aria-hidden="true" />Creando...</>
+        ) : (
+          <>Crear cuenta<ArrowRight className="login-boton-flecha" aria-hidden="true" /></>
+        )}
+      </button>
     </form>
   )
 }
