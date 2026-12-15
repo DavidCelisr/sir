@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router'
 import { User, Lock, Loader2, ArrowRight } from 'lucide-react'
 import CampoLogin from '../../components/login/CampoLogin.jsx'
-import LayoutLogin from '../../components/login/LayoutLogin.jsx'
+import LayoutSuperadmin from '../../components/login/LayoutSuperadmin.jsx'
 import EstadoSesion from '../../components/EstadoSesion.jsx'
 import { llamarApi } from '../../api/cliente.js'
 import { useSesionSuperadmin } from '../../auth/SesionSuperadminContext.jsx'
@@ -50,7 +50,7 @@ export default function LoginSuperadmin() {
   }
 
   return (
-    <LayoutLogin marca="superadmin" titulo="Iniciar sesión" subtitulo="Acceso al portal administrativo de SIR">
+    <LayoutSuperadmin>
       {aviso && <div className="login-alerta" role="alert">{aviso}</div>}
 
       <form noValidate onSubmit={enviar} className="login-form">
@@ -63,12 +63,12 @@ export default function LoginSuperadmin() {
 
         <button type="submit" className="login-boton" disabled={enviando}>
           {enviando ? (
-            <><Loader2 className="login-boton-cargando" aria-hidden="true" />Iniciando sesión...</>
+            <><Loader2 className="login-boton-cargando" aria-hidden="true" />Ingresando...</>
           ) : (
-            <>Iniciar sesión<ArrowRight className="login-boton-flecha" aria-hidden="true" /></>
+            <>Acceder al portal<ArrowRight className="login-boton-flecha" aria-hidden="true" /></>
           )}
         </button>
       </form>
-    </LayoutLogin>
+    </LayoutSuperadmin>
   )
 }

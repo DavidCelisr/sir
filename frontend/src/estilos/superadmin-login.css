@@ -1,0 +1,83 @@
+/* Acceso del superadmin: tema oscuro con el formulario centrado.
+   Reutiliza las clases "login-" (campos, botón, avisos) y solo cambia los colores dentro de .sa-pagina. */
+
+.sa-pagina {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: #f1f5f9;
+  /* Brillo azul suave arriba al centro sobre un fondo casi negro */
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 12%, rgba(30, 64, 175, 0.28), transparent 70%),
+    #020617;
+}
+
+.sa-centro {
+  width: 100%;
+  max-width: 384px;
+  text-align: center;
+}
+
+.sa-etiqueta {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #3b82f6;
+}
+
+.sa-titulo {
+  margin-top: 4px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+
+.sa-tarjeta {
+  margin-top: 24px;
+  padding: 24px;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.sa-pagina .login-etiqueta { color: #e2e8f0; }
+
+.sa-pagina .login-control-icono { color: #64748b; }
+
+.sa-pagina .login-input {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f5f9;
+  box-shadow: none;
+}
+
+.sa-pagina .login-input::placeholder { color: #64748b; }
+
+.sa-pagina .login-input:focus-visible {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 1px #3b82f6;
+}
+
+.sa-pagina .login-input[aria-invalid="true"] { border-color: #fb7185; }
+
+/* El navegador pinta de claro los campos autocompletados: se mantiene el fondo oscuro */
+.sa-pagina .login-input:-webkit-autofill {
+  -webkit-text-fill-color: #f1f5f9;
+  box-shadow: 0 0 0 100px #0f1a38 inset;
+}
+
+.sa-pagina .login-error-campo { color: #fda4af; }
+
+.sa-pagina .login-alerta {
+  border-color: rgba(251, 113, 133, 0.3);
+  background: rgba(244, 63, 94, 0.12);
+  color: #fda4af;
+}
+
+.sa-pagina .login-boton:focus-visible { box-shadow: 0 0 0 2px #020617, 0 0 0 4px #60a5fa; }

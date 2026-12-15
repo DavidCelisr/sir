@@ -1,7 +1,7 @@
-import { Hammer, ShieldCheck, Wrench, BarChart3, Building2, FileText, Send } from 'lucide-react'
+import { Hammer, ShieldCheck, Wrench, BarChart3 } from 'lucide-react'
 import '../../estilos/login.css'
 
-// Textos del panel azul. 
+// Textos del panel azul
 const MARCAS = {
   portal: {
     encabezado: 'Gestión inteligente para tu taller técnico',
@@ -12,20 +12,11 @@ const MARCAS = {
       { Icono: BarChart3, texto: 'Facturación y estadísticas básicas' },
     ],
   },
-  superadmin: {
-    encabezado: 'Administración de la plataforma SIR',
-    descripcion: 'Consulta las empresas registradas y gestiona sus contratos e invitaciones desde un solo lugar.',
-    destacados: [
-      { Icono: Building2, texto: 'Empresas registradas y su estado' },
-      { Icono: FileText, texto: 'Contratos y fechas de vigencia' },
-      { Icono: Send, texto: 'Invitaciones para registrar empresas' },
-    ],
-  },
 }
 
 // Pantalla dividida del acceso
-export default function LayoutLogin({ marca = 'portal', titulo, subtitulo, pie, children }) {
-  const textos = MARCAS[marca]
+export default function LayoutLogin({ titulo, subtitulo, pie, children }) {
+  const textos = MARCAS.portal
 
   return (
     <div className="login-pagina">
