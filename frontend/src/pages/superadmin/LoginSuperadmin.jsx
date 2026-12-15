@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Navigate } from 'react-router'
-import Campo from '../../components/Campo.jsx'
+import { User, Lock, Loader2, ArrowRight } from 'lucide-react'
+import CampoLogin from '../../components/login/CampoLogin.jsx'
+import LayoutLogin from '../../components/login/LayoutLogin.jsx'
 import EstadoSesion from '../../components/EstadoSesion.jsx'
 import { llamarApi } from '../../api/cliente.js'
 import { useSesionSuperadmin } from '../../auth/SesionSuperadminContext.jsx'
@@ -48,24 +50,25 @@ export default function LoginSuperadmin() {
   }
 
   return (
-    <main>
-      <h1>Portal Administrativo SIR</h1>
-      <p>Iniciar Sesión</p>
+    <LayoutLogin marca="superadmin" titulo="Iniciar sesión" subtitulo="Acceso al portal administrativo de SIR">
+      {aviso && <div className="login-alerta" role="alert">{aviso}</div>}
 
-      {aviso && <div className="alerta" role="alert">{aviso}</div>}
+      <form noValidate onSubmit={enviar} className="login-form">
+        <CampoLogin etiqueta="Usuario" nombre="nombreUsuario" valor={datos.nombreUsuario} onCambio={cambiar}
+          Icono={User} placeholder="Tu nombre de usuario" autoComplete="username" error={errores.nombreUsuario} />
+        <CampoLogin etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password} onCambio={cambiar}
+          Icono={Lock} placeholder="••••••••" autoComplete="current-password" error={errores.password} />
 
-      <form noValidate onSubmit={enviar}>
-        <Campo etiqueta="Usuario" nombre="nombreUsuario" valor={datos.nombreUsuario} onCambio={cambiar}
-          autoComplete="username" error={errores.nombreUsuario} />
-        <Campo etiqueta="Contraseña" nombre="password" tipo="password" valor={datos.password} onCambio={cambiar}
-          autoComplete="current-password" error={errores.password} />
+        {errorServidor && <div className="login-alerta" role="alert">{errorServidor}</div>}
 
-        {errorServidor && <div className="alerta" role="alert">{errorServidor}</div>}
-
-        <div className="acciones">
-          <button type="submit" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</button>
-        </div>
+        <button type="submit" className="login-boton" disabled={enviando}>
+          {enviando ? (
+            <><Loader2 className="login-boton-cargando" aria-hidden="true" />Iniciando sesión...</>
+          ) : (
+            <>Iniciar sesión<ArrowRight className="login-boton-flecha" aria-hidden="true" /></>
+          )}
+        </button>
       </form>
-    </main>
+    </LayoutLogin>
   )
 }

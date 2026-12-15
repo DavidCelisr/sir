@@ -1,0 +1,464 @@
+/* Diseño del acceso (portal de empresas y portal administrativo).
+
+/* La pantalla ocupa todo el ancho: se quita el relleno que index.css le pone al body (solo con el login abierto) */
+body:has(.login-pagina) {
+  padding: 0;
+}
+
+.login-pagina {
+  display: flex;
+  min-height: 100vh;
+  background: #fff;
+  color: #0f172a;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+.login-pagina *,
+.login-pagina *::before,
+.login-pagina *::after {
+  box-sizing: border-box;
+}
+
+/* :where() deja estas reglas sin peso: los márgenes de cada clase (más abajo) siempre las superan */
+.login-pagina :where(h1, h2, p, ul) {
+  margin: 0;
+}
+
+.login-pagina :where(ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.login-pagina svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* ---------- Panel de marca (izquierda, solo desde 1024 px) ---------- */
+
+.login-marca {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  width: 50%;
+  /* Márgenes medidos sobre la captura del prototipo (el código de Base44 dice 48 px, pero lo que se ve es esto) */
+  padding: 39px 35px;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+  background: linear-gradient(to bottom right, #1d4ed8, #1e40af, #0f172a);
+}
+
+@media (min-width: 1024px) {
+  .login-marca { display: flex; }
+}
+
+/* Brillos decorativos: círculos de 320 px muy desenfocados, asomando por las esquinas */
+.login-brillo {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 9999px;
+  filter: blur(64px);
+  pointer-events: none;
+}
+.login-brillo-1 { top: -96px; right: -96px; background: rgba(59, 130, 246, 0.3); }
+.login-brillo-2 { bottom: -96px; left: -96px; background: rgba(99, 102, 241, 0.2); }
+
+.login-marca-logo,
+.login-marca-centro,
+.login-marca-pie {
+  position: relative;
+}
+
+.login-marca-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-marca-icono {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+}
+
+.login-marca-icono svg { width: 24px; height: 24px; }
+
+.login-marca-nombre {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.login-marca-sistema {
+  font-size: 12px;
+  line-height: 16px;
+  color: #bfdbfe;
+}
+
+.login-marca-centro {
+  max-width: 448px;
+}
+
+.login-marca-titulo {
+  font-size: 36px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.login-marca-descripcion {
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.625;
+  color: rgba(219, 234, 254, 0.9);
+}
+
+.login-marca-lista {
+  margin-top: 32px;
+}
+
+.login-marca-lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-marca-lista li + li { margin-top: 16px; }
+
+.login-marca-lista-icono {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: #bfdbfe;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+.login-marca-lista-icono svg { width: 18px; height: 18px; }
+
+.login-marca-lista span:last-child {
+  font-size: 14px;
+  line-height: 20px;
+  color: #eff6ff;
+}
+
+.login-marca-pie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgba(191, 219, 254, 0.8);
+}
+
+.login-marca-pie svg { width: 16px; height: 16px; }
+
+/* ---------- Panel del formulario (derecha) ---------- */
+
+/* "main" global de index.css limita el ancho a 640 px: aquí se anula */
+.login-formulario {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 48px 24px;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (min-width: 1024px) {
+  .login-formulario { width: 50%; padding: 48px 64px; }
+}
+
+.login-columna {
+  width: 100%;
+  max-width: 384px;
+  margin: 0 auto;
+}
+
+/* Logo pequeño: solo cuando el panel de marca no se ve */
+.login-logo-movil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+@media (min-width: 1024px) {
+  .login-logo-movil { display: none; }
+}
+
+.login-logo-movil-icono {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: #fff;
+  background: #2563eb;
+}
+
+.login-logo-movil-icono svg { width: 20px; height: 20px; }
+
+.login-logo-movil-texto { line-height: 1.25; }
+
+.login-logo-movil-nombre {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.login-logo-movil-sistema {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.login-encabezado { margin-bottom: 32px; }
+
+.login-titulo {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: #0f172a;
+}
+
+.login-subtitulo {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #64748b;
+}
+
+/* ---------- Formulario ---------- */
+
+.login-form > * + * { margin-top: 16px; }
+
+.login-campo > * + * { margin-top: 6px; }
+
+.login-etiqueta-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-etiqueta {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 500;
+  color: #334155;
+}
+
+.login-control { position: relative; }
+
+.login-control-icono {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.login-input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: #0f172a;
+  background: transparent;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+
+.login-control-con-icono .login-input { padding-left: 40px; }
+
+@media (min-width: 768px) {
+  .login-input { font-size: 14px; line-height: 20px; }
+}
+
+.login-input::placeholder { color: #737373; opacity: 1; }
+
+.login-input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px #dbeafe, 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.login-input:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/* Campo con error (el prototipo no lo define: mismo rojo suave del aviso de error) */
+.login-input[aria-invalid="true"] { border-color: #fda4af; }
+
+.login-ayuda,
+.login-error-campo {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.login-ayuda { color: #64748b; }
+.login-error-campo { color: #e11d48; }
+
+/* Enlaces: botones sin aspecto de botón */
+.login-enlace {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.login-enlace:hover { color: #1d4ed8; text-decoration: underline; }
+.login-enlace:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 2px; }
+.login-enlace-grande { font-size: 14px; line-height: 20px; }
+
+/* Botón principal */
+.login-boton {
+  display: inline-flex;
+  width: 100%;
+  height: 44px;
+  padding: 8px 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #fff;
+  background: #2563eb;
+  box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.login-boton:hover { background: #1d4ed8; }
+
+.login-boton:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px #0a0a0a, 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+}
+
+.login-boton:disabled { pointer-events: none; opacity: 0.5; }
+
+.login-boton-flecha {
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  transition: transform 0.15s;
+}
+
+.login-boton:hover .login-boton-flecha { transform: translateX(2px); }
+
+.login-boton-cargando { width: 16px; height: 16px; margin-right: 8px; animation: login-girar 1s linear infinite; }
+
+@keyframes login-girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-boton-cargando { animation: none; }
+  .login-boton-flecha { transition: none; }
+}
+
+/* Botón secundario: el estilo "outline" del prototipo (mismos 44 px y esquinas) */
+.login-boton-secundario {
+  display: inline-flex;
+  width: 100%;
+  height: 44px;
+  padding: 8px 16px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #334155;
+  background: transparent;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+}
+
+.login-boton-secundario:hover { background: #f8fafc; }
+.login-boton-secundario:focus-visible { outline: none; box-shadow: 0 0 0 1px #0a0a0a, 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.login-boton-secundario:disabled { pointer-events: none; opacity: 0.5; }
+
+.login-acciones > * + * { margin-top: 12px; }
+
+.login-acciones-fila { display: flex; gap: 12px; }
+.login-acciones-fila > * + * { margin-top: 0; }
+
+/* Avisos: el de error es el del prototipo; éxito e información usan la misma forma con otro color */
+.login-alerta,
+.login-exito,
+.login-info {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.login-alerta { border-color: #ffe4e6; background: #fff1f2; color: #e11d48; }
+.login-exito { border-color: #d1fae5; background: #ecfdf5; color: #047857; }
+.login-info { border-color: #dbeafe; background: #eff6ff; color: #1d4ed8; }
+
+/* En el formulario los avisos van entre campos: no llevan margen inferior propio */
+.login-form .login-alerta,
+.login-form .login-info { margin-bottom: 0; }
+
+.login-alerta ul { padding-left: 16px; list-style: disc; }
+
+.login-paso {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.login-pie {
+  margin-top: 32px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: #64748b;
+}
