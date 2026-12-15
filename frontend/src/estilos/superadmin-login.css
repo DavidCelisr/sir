@@ -2,6 +2,7 @@
    Reutiliza las clases "login-" (campos, botón, avisos) y solo cambia los colores dentro de .sa-pagina. */
 
 .sa-pagina {
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
   padding: 24px;

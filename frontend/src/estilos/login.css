@@ -91,7 +91,7 @@ body:has(.login-pagina) {
   backdrop-filter: blur(8px);
 }
 
-.login-marca-icono svg { width: 24px; height: 24px; }
+.login-marca-icono img { display: block; width: 28px; height: 28px; }
 
 .login-marca-nombre {
   font-size: 16px;
@@ -212,7 +212,7 @@ body:has(.login-pagina) {
   background: #2563eb;
 }
 
-.login-logo-movil-icono svg { width: 20px; height: 20px; }
+.login-logo-movil-icono img { display: block; width: 26px; height: 26px; }
 
 .login-logo-movil-texto { line-height: 1.25; }
 
