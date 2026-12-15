@@ -1,7 +1,8 @@
-import { Hammer, ShieldCheck, Wrench, BarChart3 } from 'lucide-react'
+import { ShieldCheck, Wrench, BarChart3 } from 'lucide-react'
+import logoSir from '../../assets/logo-sir.png'
 import '../../estilos/login.css'
 
-// Textos del panel azul
+// Textos del panel azul.
 const MARCAS = {
   portal: {
     encabezado: 'Gestión inteligente para tu taller técnico',
@@ -9,12 +10,12 @@ const MARCAS = {
     destacados: [
       { Icono: ShieldCheck, texto: 'Control total del ciclo de reparación' },
       { Icono: Wrench, texto: 'Técnicos, repuestos y equipos en un solo lugar' },
-      { Icono: BarChart3, texto: 'Facturación y estadísticas básicas' },
+      { Icono: BarChart3, texto: 'Facturación e indicadores en tiempo real' },
     ],
   },
 }
 
-// Pantalla dividida del acceso
+// Pantalla dividida del acceso: panel de marca a la izquierda y el formulario a la derecha.
 export default function LayoutLogin({ titulo, subtitulo, pie, children }) {
   const textos = MARCAS.portal
 
@@ -25,7 +26,7 @@ export default function LayoutLogin({ titulo, subtitulo, pie, children }) {
         <div className="login-brillo login-brillo-2" aria-hidden="true" />
 
         <div className="login-marca-logo">
-          <div className="login-marca-icono"><Hammer aria-hidden="true" /></div>
+          <div className="login-marca-icono"><img src={logoSir} alt="" /></div>
           <div>
             <p className="login-marca-nombre">SIR</p>
             <p className="login-marca-sistema">Sistema Integrado de Reparaciones</p>
@@ -53,9 +54,9 @@ export default function LayoutLogin({ titulo, subtitulo, pie, children }) {
 
       <main className="login-formulario">
         <div className="login-columna">
-          {/* Logo pequeño */}
+          {/* Logo pequeño: solo se ve cuando el panel de marca está oculto */}
           <div className="login-logo-movil">
-            <div className="login-logo-movil-icono"><Hammer aria-hidden="true" /></div>
+            <div className="login-logo-movil-icono"><img src={logoSir} alt="" /></div>
             <div className="login-logo-movil-texto">
               <p className="login-logo-movil-nombre">SIR</p>
               <p className="login-logo-movil-sistema">Sistema Integrado de Reparaciones</p>
